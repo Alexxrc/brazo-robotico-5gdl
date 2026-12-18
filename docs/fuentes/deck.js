@@ -28,8 +28,8 @@ const slide = (titulo, sec, master) => { const s = pres.addSlide({ masterName: m
 // ---------- 1 portada
 pres.addSection({ title: 'Introducción' });
 let s = slide('Brazo robótico de 5 GDL con control PID', 'Introducción', 'OSCURA');
-tb(s, 'Robot\'s Control Architectures · UC3M\nPráctica de grupo: montaje y control de una plataforma robótica', { x: 0.5, y: 3.0, w: 5.2, h: 0.8, fontSize: 14, color: 'A7D7D2' });
-tb(s, 'Alejandro · Héctor · Lucas', { x: 0.5, y: 4.3, w: 5.2, h: 0.35, fontSize: 14, color: C.background1, bold: true });
+tb(s, 'Práctica de grupo: montaje y control de una plataforma robótica', { x: 0.5, y: 3.0, w: 5.2, h: 0.8, fontSize: 14, color: 'A7D7D2' });
+tb(s, 'Alejandro Ruiz · Héctor Felip · Lucas Beltrán', { x: 0.5, y: 4.3, w: 5.2, h: 0.35, fontSize: 14, color: C.background1, bold: true });
 img(s, 'dashboard_3d.png', 5.9, 1.55, 3.8, 2.31);
 s.addNotes('Presentamos nuestro brazo de 5 grados de libertad. Dos articulaciones (base y hombro) llevan motores DC con encoder y un PID propio; codo, muñeca y pinza son servos. Lo manejamos con un mando de PS4 o desde un dashboard web con cinemática inversa. Al final haremos la prueba en directo de apilar cubos.');
 

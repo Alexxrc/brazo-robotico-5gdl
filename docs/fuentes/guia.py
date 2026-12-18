@@ -3,9 +3,9 @@ from docx_util import *
 FIG='../figuras/'
 d=nuevo(10.5)
 p=d.add_paragraph(); p.paragraph_format.space_before=Pt(30); r=p.add_run('Guía de estudio del brazo robótico'); r.bold=True; r.font.size=Pt(24); r.font.color.rgb=TEAL
-P(d,'Todo lo que hay que saber para explicar la presentación y la memoria y responder al profesor',size=13)
-P(d,'Robot\'s Control Architectures · UC3M · diciembre de 2026',size=10,color=GREY)
-nota(d,'**Cómo usarla.** Lee primero el apartado 0 (el proyecto en un minuto y las cifras clave). Después cada apartado explica un tema de menos a más: la idea, cómo lo hicimos y por qué. El apartado 11 tiene las preguntas que probablemente hará el profesor con una respuesta corta lista para decir. El apartado 12 dice qué NO hemos medido, para no afirmar nada que no podamos demostrar.')
+P(d,'Todo lo que hay que saber para explicar la presentación y la memoria y responder a las preguntas',size=13)
+P(d,'Diciembre de 2026',size=10,color=GREY)
+nota(d,'**Cómo usarla.** Lee primero el apartado 0 (el proyecto en un minuto y las cifras clave). Después cada apartado explica un tema de menos a más: la idea, cómo lo hicimos y por qué. El apartado 11 tiene las preguntas que probablemente nos harán con una respuesta corta lista para decir. El apartado 12 dice qué NO hemos medido, para no afirmar nada que no podamos demostrar.')
 
 H(d,'0. El proyecto en un minuto')
 P(d,'*"Hemos hecho un brazo de 5 grados de libertad. La base y el hombro llevan motores DC JGB37-520 con encoder, cada uno con un PID que hemos programado nosotros en una ESP32 a 200 Hz. Las ganancias no son a ojo: identificamos el motor con datos reales y las optimizamos con Nelder-Mead sobre ese modelo. Codo, muñeca y pinza son servos. Lo manejamos con un mando de PS4 o desde un dashboard web que calcula la cinemática inversa y hace trayectorias en línea recta. Para demostrar que el PID sirve hicimos un ensayo automático de 80 llegadas: con PID la punta queda a 1,6 mm del punto mandado, sin PID a 7,4 mm, y con PID llega un 28 % antes. Cuesta 168,48 €."*')
@@ -29,7 +29,7 @@ T(d,[['Dato','Valor','De dónde sale'],
 # ---------------- 1
 H(d,'1. Hardware: qué hay y por qué')
 H(d,'1.1 Componentes',2)
-B(d,'**ESP32 DevKit (HW-463C, chip USB CP2102).** Microcontrolador de 2 núcleos a 240 MHz. Lo elegimos frente al Arduino UNO del ejemplo del profesor porque: tiene Bluetooth (mando PS4 con la librería Bluepad32), interrupciones en cualquier pin (dos encoders en cuadratura), PWM por hardware en muchos canales (2 motores a 20 kHz y 3 servos a 50 Hz) y memoria no volátil (NVS) para guardar rangos y calibración. Funciona a 3,3 V.')
+B(d,'**ESP32 DevKit (HW-463C, chip USB CP2102).** Microcontrolador de 2 núcleos a 240 MHz. Lo elegimos frente al Arduino UNO del ejemplo de partida porque: tiene Bluetooth (mando PS4 con la librería Bluepad32), interrupciones en cualquier pin (dos encoders en cuadratura), PWM por hardware en muchos canales (2 motores a 20 kHz y 3 servos a 50 Hz) y memoria no volátil (NVS) para guardar rangos y calibración. Funciona a 3,3 V.')
 B(d,'**Driver TB6612FNG.** Dos puentes H con MOSFET, 1,2 A continuos (3,2 A de pico) por canal, hasta 15 V. Cada canal tiene PWM (velocidad) e IN1/IN2 (sentido). IN1=1, IN2=0 → un sentido; IN1=0, IN2=1 → el otro; IN1=IN2=1 → **freno en corto** (los dos bornes del motor unidos: la fuerza contraelectromotriz lo frena); con PWM a 0 y ambos a 0, el motor queda suelto. STBY a 1 habilita el chip. Lo preferimos al Pololu del ejemplo por precio y porque uno solo controla los dos DC.')
 B(d,'**Motores JGB37-520 de 12 V con encoder Hall.** Motorreductor con engranajes metálicos y encoder magnético en el eje del motor. Hombro de 20 rpm (más reducción → más par, porque sujeta el brazo contra la gravedad) y base de 37 rpm (gira en horizontal, necesita menos par y conviene que sea más rápida).')
 B(d,'**Servos.** Los tres son MG90S (codo, muñeca y pinza). Con el primer diseño el MG90S del codo no levantaba el antebrazo; en vez de poner un servo más grande, hicimos el codo más pequeño y ligero, y así va perfecto. Un servo lleva dentro su propio control de posición (potenciómetro + control), por eso no cuentan como "lazo cerrado" nuestro: el enunciado pide DC para las articulaciones en lazo cerrado.')
@@ -168,7 +168,7 @@ T(d,[['Problema','Causa real','Qué hicimos / qué haríamos'],
  ['IK elige soluciones raras','Varias soluciones válidas','Preferencia de codo y "más cercana a la postura actual"']],[4.4,5,6.6],size=8.5)
 
 # ---------------- 11
-H(d,'11. Preguntas probables del profesor (con respuesta)')
+H(d,'11. Preguntas probables (con respuesta)')
 QA=[
 ('¿Por qué necesitáis realimentación si podéis mandar posiciones?','Porque sin medir, la carga, la gravedad, el rozamiento y la batería cambian lo que se mueve el motor y el error se acumula. Con el encoder medimos la posición real y el PID corrige. Lo medimos: sin corrección final la punta queda a 7,4 mm; con PID, a 1,6 mm.'),
 ('¿Qué articulaciones están en lazo cerrado y por qué esas?','Base y hombro, con motores DC y encoder. El hombro es la que más sufre (gravedad) y la base la de mayor recorrido. Codo, muñeca y pinza son servos, que tienen su propio control interno; el enunciado exige DC para el lazo cerrado.'),

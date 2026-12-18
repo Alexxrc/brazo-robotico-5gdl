@@ -4,11 +4,11 @@ from docx.enum.text import WD_BREAK
 FIG='../figuras/'; PF='../../'
 d=nuevo(10.5)
 # ---------- portada compacta
-p=d.add_paragraph(); p.paragraph_format.space_before=Pt(60); runs(p,'Robot\'s Control Architectures · UC3M',size=11,color=GREY)
+p=d.add_paragraph(); p.paragraph_format.space_before=Pt(60)
 p=d.add_paragraph(); r=p.add_run('Brazo robótico de 5 GDL de bajo coste con control PID'); r.bold=True; r.font.size=Pt(24); r.font.color.rgb=TEAL
 P(d,'Memoria técnica de la práctica de grupo: montaje y control de una plataforma robótica',size=13,color=INK)
-P(d,'Profesor: Adrián Prados · Fecha: diciembre de 2026',size=11,color=GREY)
-P(d,'Equipo: Alejandro, Héctor, Lucas *(completar apellidos)*',size=11,color=GREY)
+P(d,'Fecha: diciembre de 2026',size=11,color=GREY)
+P(d,'Equipo: Alejandro Ruiz, Héctor Felip y Lucas Beltrán',size=11,color=GREY)
 d.add_paragraph()
 F(d,PF+'codigo/dashboard/captura_sim.png',15,'Modelo 3D del brazo en el dashboard (mallas exportadas de Onshape).')
 P(d,'**Resumen.** Hemos construido un brazo de 5 grados de libertad (base, hombro, codo, muñeca y pinza) con dos motores DC JGB37-520 con encoder en lazo cerrado (base y hombro) y tres servos (codo, muñeca y pinza), gobernado por una ESP32. Cada motor DC tiene un PID a 200 Hz cuyas ganancias se obtuvieron por optimización (Nelder-Mead) sobre un modelo del motor identificado con datos reales. El brazo se maneja con un mando de PS4 o desde un dashboard web con cinemática inversa, trayectorias en línea recta y un ensayo automático de repetibilidad. En el ensayo real (80 llegadas) el PID lleva la punta a **1,6 mm** de media del punto mandado frente a **7,4 mm** sin PID, con repetibilidad ISO 9283 por debajo de 1 mm y llegadas un 28 % más rápidas. El coste del material comprado es de **168,48 €**.')

@@ -1,7 +1,7 @@
 # Brazo robótico de 5 GDL con control PID, gemelo digital y red neuronal
 
 Brazo robótico de bajo coste (168 €) diseñado en Onshape, impreso en 3D y gobernado por una **ESP32**.
-Proyecto de la asignatura *Robot's Control Architectures* (UC3M, diciembre de 2026).
+Proyecto realizado en diciembre de 2026.
 
 > [!WARNING]
 > **Aviso:** la memoria del proyecto ([`docs/Memoria_Brazo_Robotico.pdf`](docs/Memoria_Brazo_Robotico.pdf)) ha sido generada con ayuda de una IA y podría contener errores.
@@ -260,7 +260,7 @@ Dudas sobre el proyecto: **[ruizcabelloalejandro04@gmail.com](mailto:ruizcabello
 
 ## Equipo
 
-Alejandro, Héctor y Lucas · *Robot's Control Architectures*, UC3M · Prof. Adrián Prados.
+Alejandro Ruiz, Héctor Felip y Lucas Beltrán.
 
 ## Licencia
 
