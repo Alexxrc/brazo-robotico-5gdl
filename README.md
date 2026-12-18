@@ -47,12 +47,13 @@ jugar con las ganancias del PID y ver los resultados reales del ensayo. Detalles
 
 1. [Resultados](#resultados)
 2. [Hardware](#hardware)
-3. [Arquitectura del software](#arquitectura-del-software)
-4. [Estructura del repositorio](#estructura-del-repositorio)
-5. [Puesta en marcha](#puesta-en-marcha)
-6. [Cómo llegamos hasta aquí](#cómo-llegamos-hasta-aquí)
-7. [Limitaciones y mejoras](#limitaciones-y-mejoras)
-8. [Documentación](#documentación)
+3. [Lista de componentes](#lista-de-componentes)
+4. [Arquitectura del software](#arquitectura-del-software)
+5. [Estructura del repositorio](#estructura-del-repositorio)
+6. [Puesta en marcha](#puesta-en-marcha)
+7. [Cómo llegamos hasta aquí](#cómo-llegamos-hasta-aquí)
+8. [Limitaciones y mejoras](#limitaciones-y-mejoras)
+9. [Documentación](#documentación)
 
 ---
 
@@ -113,7 +114,32 @@ Encoders alimentados a 3,3 V; todas las masas comunes. Esquema interactivo compl
 
 ![Esquema de conexiones](electronica/wiring_full_en.png)
 
-**Presupuesto:** 187,48 € − 19 € de descuento = **168,48 €** (desglose en la memoria, apartado 3).
+## Lista de componentes
+
+Precios pagados en diciembre de 2026 (pueden haber cambiado). Enlaces limpios, sin parámetros de seguimiento.
+
+| Componente | Uso | Cant. | Coste (€) | Dónde |
+|---|---|---|---|---|
+| ESP32 DevKit V1 (CP2102) con placa de expansión | Control | 1 | 9,83 | [AliExpress](https://es.aliexpress.com/item/1005008503831020.html) |
+| Batería LiPo 3S 11,1 V 1500 mAh (XT60) | Alimentación | 2 | 38,00 | [Amazon](https://www.amazon.es/dp/B07Y67MKQB) |
+| Driver TB6612FNG (pack de 2) | Motores DC | 1 | 6,99 | [Amazon](https://www.amazon.es/dp/B09MN8F1SD) |
+| Motor JGB37-520 12 V 20 rpm con encoder Hall y soporte | Hombro | 1 | 15,59 | [AliExpress](https://es.aliexpress.com/item/1005010660653527.html) |
+| Motor JGB37-520 12 V 20 rpm con encoder Hall y soporte | Repuesto | 1 | 15,59 | [AliExpress](https://es.aliexpress.com/item/1005010660653527.html) |
+| Motor JGB37-520 12 V 37 rpm con encoder Hall y soporte | Base | 1 | 16,49 | [AliExpress](https://es.aliexpress.com/item/1005010660653527.html) |
+| Bridas de acoplamiento para eje de 6 mm (5 uds.) | Ejes de los motores | 1 | 8,60 | [Amazon](https://www.amazon.es/dp/B0CCP94GQB) |
+| UBEC 5/6 V 3 A | Servos y lógica | 1 | 6,99 | [Amazon](https://www.amazon.es/dp/B089SH9YWV) |
+| Interruptor general 30 A con XT60 | Alimentación | 1 | 9,63 | [AliExpress](https://es.aliexpress.com/item/1005007641506891.html) |
+| Cable adaptador XT60 macho–hembra | Alimentación | 1 | 3,81 | [Amazon](https://www.amazon.es/dp/B0FQCJWZYH) |
+| Alarma de tensión LiPo (pack de 2) | Protección de la batería | 1 | 7,99 | [Amazon](https://www.amazon.es/dp/B07DK3R4SY) |
+| Filamento PETG JAYO 1,75 mm (2 × 1,1 kg) | Piezas impresas | 1 | 22,99 | [Amazon](https://www.amazon.es/dp/B0BHRHF95X) |
+| Filamento TPU 95A JAYO 1,75 mm (0,5 kg) | Pinza | 1 | 14,99 | [Amazon](https://www.amazon.es/dp/B08BYKJ22J) |
+| Tornillería M3 (900 piezas) | Montaje | 1 | 9,99 | [Amazon](https://www.amazon.es/dp/B0DSFWD6ZG) |
+| Servo MG90S | Codo, muñeca y pinza | 3 | — | ya los teníamos |
+| **Subtotal** | | | **187,48** | |
+| Descuento | | | −19,00 | |
+| **Total** | | | **168,48** | |
+
+En el enlace de los motores JGB37-520 se elige la variante (12 V, 20 o 37 rpm, con soporte). Los precios de AliExpress incluyen el envío que pagamos.
 
 ---
 
