@@ -33,7 +33,7 @@ Más renders y el **desglose pieza a pieza** (qué archivo del CAD es cada una) 
 
 ## Visualización interactiva
 
-**[Abre `visualizacion/index.html`](visualizacion/index.html)** (descarga el repo y haz doble click; funciona sin internet).
+**[Ver la visualización 3D online](https://alexxrc.github.io/brazo-robotico-5gdl/visualizacion/)** · o abre [`visualizacion/index.html`](visualizacion/index.html) en local (funciona sin internet).
 Puedes desmontar el brazo pieza a pieza en 3D, ver cómo se monta, seguir cada cable desde el motor hasta su pin de la ESP32,
 jugar con las ganancias del PID y ver los resultados reales del ensayo. Detalles en [`visualizacion/LEEME.md`](visualizacion/LEEME.md).
 
