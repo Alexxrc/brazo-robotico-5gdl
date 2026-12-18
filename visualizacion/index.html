@@ -161,7 +161,8 @@
       f.allow = 'accelerometer; encrypted-media; gyroscope; picture-in-picture'; f.allowFullscreen = true;
       v.replaceWith(f); h.remove(); return;
     }
-    v.addEventListener('loadedmetadata', () => { h.remove(); v.classList.add('ok'); });
+    const listo = () => { h.remove(); v.classList.add('ok'); };
+    if (v.readyState >= 1) listo(); else v.addEventListener('loadedmetadata', listo);
     v.addEventListener('error', () => v.remove());
   })();
 </script>
