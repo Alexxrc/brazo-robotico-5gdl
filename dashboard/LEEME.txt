@@ -1,0 +1,74 @@
+DASHBOARD + CINEMATICA INVERSA para el firmware mando_brazo
+==========================================================
+1) Sube codigo/mando_brazo/mando_brazo.ino al ESP32 (placa esp32_bluepad32 > ESP32 Dev Module).
+   Enciende con el brazo RECTO HACIA ARRIBA: esa posicion es el cero de base y hombro.
+2) Cierra el monitor serie del Arduino IDE.
+3) En esta carpeta:   python -m pip install pyserial      (solo la primera vez)
+                      python dashboard.py                 (COM5; si es otro: --puerto COM7)
+                      python dashboard.py --sim           (sin brazo, para probar)
+4) Se abre http://localhost:8000.
+
+Cinematica inversa: escribe X, Y, Z (mm) de la punta de la pinza o muevelos con W/S, A/D, Q/E.
+El fantasma naranja es la solucion; "Ir ahi" (o Intro) la manda. Con "en linea recta" la punta va en recta.
+Espacio = PARAR.
+
+Antes de fiarte del 3D:
+- Comprueba que cada articulacion gira en el modelo hacia el mismo lado que el brazo real.
+  Si no, cambia su SIGNO_MODELO a -1 en dashboard.py.
+- Si el 0 de un servo (1500 us) no deja ese tramo recto, pon el angulo en CERO_MODELO.
+- La longitud de la pinza (90 mm por defecto) se cambia en el propio panel.
+- Antebrazo final (codo con MG90S): 52 mm del codo a la muneca + 90 mm de pinza. Con el codo limitado a +-90 grados,
+  la punta solo llega a puntos entre ~187 y ~264 mm del eje del hombro (con el codo a 65 grados como maximo, desde ~223 mm).
+  Si el servo nuevo del codo da mas recorrido, amplia su rango.
+
+RANGOS (para que no se choque ni tire de los cables):
+- Seccion "Rangos" del dashboard. Mueve la articulacion al extremo seguro (con el mando o los deslizadores)
+  y pulsa "min aqui" / "max aqui", o escribe los numeros y pulsa el check.
+- Se guardan en el ESP32 (no se pierden al apagar) y valen tambien con el mando, sin el dashboard:
+  los motores DC van despacio en los ultimos 15 grados y no dejan pasar del limite.
+- Desde el monitor serie: lim (ver), lim h -30 95, limaqui c max, limreset.
+- Base y hombro cuentan desde el cero del encendido: enciende SIEMPRE con el brazo en su marca.
+- Si el encoder de la base patina (el motor girando dentro del soporte), el rango de la base no protege.
+
+PID EN BASE Y HOMBRO
+- Los dos motores DC llevan PID (mismas ganancias de partida: kp 13.31 ki 0.53 kd 0.341 f 24).
+  Zona muerta: base 1 grado, hombro 2 (por la holgura de la brida). Se cambian por serie: kp b 10, zm h 1...
+- El boton "PID on/off" (u OPTIONS en el mando) los pasa a "contando" (sin PID, como ir_contando) para comparar.
+
+ENSAYO DE REPETIBILIDAD (seccion "Ensayo" del panel)
+1. Brazo en su cero, nada alrededor. Elige el movimiento (Recoger y dejar / Barrido de la base / tus puntos
+   guardados) y las repeticiones. "ver puntos" te ensena cada punto en el 3D antes de empezar.
+2. "Empezar ensayo": hace el movimiento N veces con PID y N veces sin PID, se para en cada punto y apunta
+   donde se ha quedado (encoders de base y hombro). Espacio o "parar" lo corta.
+3. Al terminar se abren las graficas: resumen (% de llegadas al MISMO punto, % al punto MANDADO, repetibilidad
+   y exactitud ISO 9283 en mm, errores en grados, tiempos), curvas de base y hombro, donde se para cada vez y
+   comparacion por punto. "ver graficas" abre los ensayos anteriores.
+4. Todo se guarda en la carpeta ensayos/: .json, _llegadas.csv (una fila por llegada) y _curvas.csv (todas las
+   muestras a 50 Hz) para la memoria. Los de --sim llevan _SIMULADO en el nombre y en las graficas.
+- "% al mismo punto" = llegadas a menos de la tolerancia (mm) del centro de todas las llegadas a ese punto.
+- El codo es un servo sin realimentacion: para la punta se usa su angulo mandado.
+
+GUARDAR TODO (no se pierde al parar y volver a ejecutar)
+- Rangos, CPR, sentidos (inv, encinv) y ganancias de base y hombro se guardan en el ESP32 ("guardar") y
+  ademas en config_brazo.json, junto a dashboard.py. Tambien el ultimo gemelo (modelo + red) y el autotune.
+- Al arrancar el dashboard: si el ESP32 tiene otros rangos o ganancias que el archivo, le pone los del
+  archivo y los guarda. El CPR y los sentidos mandan los del ESP32 (se calibran en el).
+- Seccion "Gemelo digital y PID": tabla con kp, ki, kd, f, zona muerta y rampa de base y hombro.
+  "guardar ganancias" las manda y las guarda en los dos sitios.
+- Hace falta el mando_brazo.ino NUEVO (ordenes par, guardar, u, log 2). Subelo una vez.
+
+SINCRONIZAR GEMELO DIGITAL (boton en "Gemelo digital y PID"; necesita numpy: python -m pip install numpy)
+Con el brazo real, unos 3 minutos. Antes: brazo en su cero, codo recto, nada alrededor. Espacio = parar.
+1. Mueve base y hombro en lazo abierto (escalones, PWM aleatorio y un barrido) unos 40 grados alrededor del
+   centro de su rango, y apunta el PWM y el angulo cada 10 ms.
+2. Hace tres pasos con el PID que tiene ahora (centro -> +30 -> -18 -> centro).
+3. Ajusta el modelo fisico (gemelo) y entrena la red que corrige lo que el modelo no explica.
+   Si la red no mejora al gemelo con datos que no ha visto, se descarta.
+4. Autotune: busca kp, ki, kd y f en el gemelo (y en 3 variantes +-25 %, para que aguante errores del
+   modelo), como mucho 3 veces las de antes. Las pone en el ESP32 y las guarda.
+5. Repite los tres pasos con el PID nuevo. Si en el brazo real va PEOR que antes, vuelve a las de antes.
+6. El gemelo y el gemelo + red hacen los mismos pasos para comparar.
+Se abren los resultados solos: modelo, error del gemelo y del gemelo + red, ganancias antes/despues,
+sobrepaso, tiempo en llegar y error final, y las graficas real / gemelo / gemelo + red.
+Todo queda en sincronizaciones/ (.json y _excitacion.csv con los datos en bruto) y en config_brazo.json.
+Si da "se mueve AL REVES del PWM", prueba "inv b" o "inv h"; si "con PWM alto no se mueve", mira el encoder.

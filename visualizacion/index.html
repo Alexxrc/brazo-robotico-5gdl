@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brazo robótico de 5 GDL · visualización interactiva</title>
+<meta name="description" content="Brazo robótico de 5 GDL con PID, gemelo digital y red neuronal: explóralo en 3D, móntalo paso a paso y sigue sus cables.">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="envoltura">
+    <p class="antetitulo">Robot's Control Architectures · UC3M · diciembre 2026</p>
+    <h1>Brazo robótico de 5 GDL</h1>
+    <p class="sub">Lo diseñamos en Onshape, lo imprimimos en 3D y lo controlamos con una ESP32 y un PID escrito por nosotros.
+      Aquí puedes desmontarlo pieza a pieza, ver cómo se monta y seguir cada cable desde el motor hasta la placa.</p>
+    <div class="cifras">
+      <div class="cifra"><b>5</b><span>articulaciones: 2 motores DC con PID y 3 servos</span></div>
+      <div class="cifra"><b>1,6 mm</b><span>de error medio con PID, frente a 7,4 mm sin PID</span></div>
+      <div class="cifra"><b>200 Hz</b><span>lazo de control en la ESP32</span></div>
+      <div class="cifra"><b>168 €</b><span>coste total del robot</span></div>
+    </div>
+    <a class="bajar" href="#visor">Explorar el brazo ↓</a>
+  </div>
+</header>
+
+<section id="visor" class="visor-sec">
+  <div class="visor">
+    <div id="vista" data-modo="explorar">
+      <nav class="pestanas" aria-label="Modo">
+        <button data-modo="explorar" class="activa">Explorar piezas</button>
+        <button data-modo="montaje">Cómo se monta</button>
+        <button data-modo="elec">Electrónica y cables</button>
+      </nav>
+      <div id="etiquetas"></div>
+      <div id="tip" class="tip"></div>
+      <div class="controles">
+        <div id="articulaciones" class="articulaciones"></div>
+        <div class="botones">
+          <button class="btn" id="btn-demo">▶ Demo: recoger y dejar</button>
+          <button class="btn" id="btn-casa">Brazo recto (cero)</button>
+          <button class="btn" id="btn-vista">Centrar vista</button>
+          <label class="desp">Despiece <input type="range" id="despiece" min="0" max="1" step="0.01" value="0"></label>
+        </div>
+      </div>
+      <div class="cargando" id="cargando">Cargando el modelo 3D…</div>
+    </div>
+    <aside id="panel" class="panel"></aside>
+  </div>
+  <p class="pie-visor">Modelo 3D: piezas del ensamblaje final de Onshape. El motor de la base y la mesa de electrónica están dibujados de forma esquemática; los pines y colores de los cables son los del esquema real (<a href="../electronica/esquema.html">electronica/esquema.html</a>).</p>
+</section>
+
+<main class="envoltura">
+
+<section>
+  <h2>Qué hemos conseguido</h2>
+  <div class="tarjetas">
+    <article><h3>Un brazo hecho desde cero</h3><p>Diseño propio en Onshape, piezas impresas en PETG (dedos en TPU), dos motores JGB37 con encoder y tres servos MG90S. Todo por 168 €.</p></article>
+    <article><h3>Nuestro propio PID</h3><p>Base y hombro llevan un PID a 200 Hz con anti-windup, zona muerta y rampa del objetivo. Sus ganancias salen de optimizar sobre un modelo del motor medido en el banco.</p></article>
+    <article><h3>Dos formas de manejarlo</h3><p>Con un mando de PS4 por Bluetooth, o desde un dashboard web en 3D con cinemática inversa: le dices un punto y calcula los ángulos.</p></article>
+    <article><h3>Gemelo digital + red neuronal</h3><p>Un modelo físico del motor reproduce el real con ≈0,35° de error. Una red neuronal pequeña aprende lo que el modelo no explica y lo baja a ≈0,27°.</p></article>
+    <article><h3>Lo medimos de verdad</h3><p>Ensayo automático de repetibilidad (ISO 9283): 4 puntos × 10 repeticiones con PID y sin PID. Con PID el 100 % de las llegadas quedó a menos de 5 mm.</p></article>
+    <article><h3>Problemas que resolvimos</h3><p>El codo no podía con el antebrazo: lo acortamos a la mitad. La base «perdía cuentas»: el motor giraba dentro de su soporte. El hombro bailaba: brida floja.</p></article>
+  </div>
+</section>
+
+<section>
+  <h2>Cómo funciona, en cinco pasos</h2>
+  <ol class="flujo">
+    <li><b>Tú pides</b><span>Con el mando o el dashboard: «lleva la pinza a este punto».</span></li>
+    <li><b>Cinemática inversa</b><span>El dashboard convierte el punto (x, y, z) en los ángulos de base, hombro y codo.</span></li>
+    <li><b>La ESP32 decide</b><span>200 veces por segundo compara el ángulo pedido con el medido y el PID calcula cuánta fuerza hace falta.</span></li>
+    <li><b>El driver empuja</b><span>El TB6612 convierte esa orden en 12 V para el motor (PWM a 20 kHz).</span></li>
+    <li class="vuelta"><b>El encoder mide</b><span>Cuenta los pulsos del eje y le dice a la ESP32 dónde está de verdad. Vuelta al paso 3.</span></li>
+  </ol>
+  <p class="nota-flujo">Los servos (codo, muñeca y pinza) llevan su propio control dentro: la ESP32 solo les manda el ángulo con un pulso.</p>
+</section>
+
+<section>
+  <h2>Juega con el PID</h2>
+  <p>Mueve las ganancias y mira cómo llega el motor de la base a su objetivo, comparado con el control sin PID («contando»: ir rápido y frenar al final).
+    Activa el empujón para ver quién se recupera.</p>
+  <div class="pid">
+    <div class="pid-controles">
+      <label>Kp <span>proporcional: empuja más cuanto más lejos</span><input type="range" id="pid-kp" min="0" max="40" step="0.01" value="13.31"><b id="pid-kp-v"></b></label>
+      <label>Ki <span>integral: corrige el error que se queda</span><input type="range" id="pid-ki" min="0" max="4" step="0.01" value="0.53"><b id="pid-ki-v"></b></label>
+      <label>Kd <span>derivativa: frena antes de pasarse</span><input type="range" id="pid-kd" min="0" max="1.5" step="0.001" value="0.341"><b id="pid-kd-v"></b></label>
+      <label>Objetivo <span>ángulo al que va</span><input type="range" id="pid-obj" min="10" max="180" step="1" value="90"><b id="pid-obj-v"></b></label>
+      <label class="chk"><input type="checkbox" id="pid-empujon"> Empujón a los 2 s (alguien mueve el brazo)</label>
+      <button class="btn" id="pid-reset">Valores del brazo real</button>
+    </div>
+    <div class="pid-grafica">
+      <div class="leyenda"><span><i class="sw s-pid"></i>Con PID</span><span><i class="sw s-cnt"></i>Sin PID («contando»)</span></div>
+      <div class="lienzo-caja"><canvas id="pid-lienzo"></canvas><div id="pid-tip" class="tip"></div></div>
+      <div id="pid-met" class="metricas"></div>
+      <p class="peq">Simulación, no medida: usa el modelo identificado del motor de la base (<code>gemelo_digital/modelo_m1.json</code>) y el mismo código de PID que el firmware.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Resultados reales</h2>
+  <p>Ensayo del 14 de diciembre: el brazo fue 10 veces a cada uno de los 4 puntos de «Recoger y dejar», primero con PID y luego sin PID. Cada punto es una llegada.</p>
+  <div class="filtros" id="res-filtros"></div>
+  <div class="res-caja" id="res-grafica"><div id="res-tip" class="tip"></div></div>
+  <div class="leyenda"><span><i class="sw s-pid"></i>Con PID</span><span><i class="sw s-cnt"></i>Sin PID</span></div>
+  <details class="tabla"><summary>Ver los datos en tabla</summary><div id="res-tabla"></div></details>
+  <p>Sin PID el brazo se para casi siempre en el mismo sitio, pero <b>se queda corto</b>. El PID corrige ese error y además llega antes (1,8 s frente a 2,6 s).
+    Los datos en bruto están en <a href="../ensayos/datos_reales/">ensayos/datos_reales/</a>.</p>
+</section>
+
+<section>
+  <h2>El gemelo digital</h2>
+  <div class="dos">
+    <div>
+      <p>Medimos el motor de la base con escalones, ruido pseudoaleatorio y barridos de frecuencia, y ajustamos un modelo físico sencillo:
+        empuje del motor, rozamiento viscoso, rozamiento seco y zona muerta.</p>
+      <p>Ese modelo es el que usa la simulación de arriba. Con él buscamos ganancias del PID que funcionen aunque el modelo se equivoque un ±20 %,
+        y luego las probamos en el brazo real.</p>
+      <p>Lo que el modelo no explica lo aprende una red neuronal pequeña (4 → 12 → 12 → 1): el error baja de 0,36° a 0,27° en datos que no había visto.</p>
+    </div>
+    <figure><img src="../docs/figuras/red_m1.png" alt="Ángulo real, modelo físico y modelo con red residual del motor de la base" loading="lazy"><figcaption>Motor real frente al gemelo, con y sin la red residual.</figcaption></figure>
+  </div>
+</section>
+
+<section id="video-sec">
+  <h2>Vídeo</h2>
+  <div class="video">
+    <video id="video" controls preload="metadata" playsinline src="media/video.mp4"></video>
+    <div class="video-hueco" id="video-hueco">
+      <b>Aquí irá el vídeo del brazo funcionando.</b>
+      <span>Para añadirlo, guarda el vídeo como <code>visualizacion/media/video.mp4</code>, o pon el enlace de YouTube en <code>index.html</code> (busca <code>VIDEO_YOUTUBE</code>).</span>
+    </div>
+  </div>
+</section>
+
+<section class="enlaces">
+  <h2>Por dónde seguir</h2>
+  <ul>
+    <li><a href="../firmware/mando_brazo/">firmware/mando_brazo</a>: el programa de la ESP32 (mando PS4, PID, rangos)</li>
+    <li><a href="../dashboard/">dashboard</a>: el dashboard 3D con cinemática inversa y ensayos</li>
+    <li><a href="../gemelo_digital/">gemelo_digital</a>: identificación del motor, red residual y URDF</li>
+    <li><a href="../electronica/esquema.html">electronica/esquema.html</a>: esquema de conexiones pin a pin</li>
+    <li><a href="../docs/">docs</a>: memoria, presentaciones y guía de estudio</li>
+    <li><a href="https://cad.onshape.com/documents/05f69c641db5b0a56f0e6c09/w/cc39fe68d84fd95ce7183668/e/96ed0f6265f3a8f1ca38f3ed">Modelo en Onshape</a></li>
+  </ul>
+</section>
+
+</main>
+<footer><p>Licencia MIT · Visualización hecha con three.js (MIT), empaquetado en <code>visor.js</code>: funciona sin internet.</p></footer>
+
+<script>
+  // VIDEO_YOUTUBE: pon aquí el identificador del vídeo (lo que va después de "v=" en el enlace) para usar YouTube en vez de media/video.mp4
+  const VIDEO_YOUTUBE = '';
+  (function () {
+    const v = document.getElementById('video'), h = document.getElementById('video-hueco');
+    if (VIDEO_YOUTUBE) {
+      const f = document.createElement('iframe');
+      f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(VIDEO_YOUTUBE);
+      f.allow = 'accelerometer; encrypted-media; gyroscope; picture-in-picture'; f.allowFullscreen = true;
+      v.replaceWith(f); h.remove(); return;
+    }
+    v.addEventListener('loadedmetadata', () => { h.remove(); v.classList.add('ok'); });
+    v.addEventListener('error', () => v.remove());
+  })();
+</script>
+<script src="modelo.js"></script>
+<script src="visor.js"></script>
+<script>document.getElementById('cargando').remove();</script>
+</body>
+</html>

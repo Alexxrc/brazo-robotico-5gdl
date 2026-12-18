@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brazo 5 GDL · mando + cinemática inversa</title>
+<style>
+:root{--bg:#14171a;--panel:#1d2125;--line:#2e343a;--txt:#e6e8ea;--mut:#9aa3ab;--acc:#3b82f6;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--ik:#fb923c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px system-ui,sans-serif;display:grid;grid-template-columns:380px 1fr;height:100vh;overflow:hidden}
+#panel{background:var(--panel);border-right:1px solid var(--line);padding:14px;overflow:auto}
+h1{font-size:17px;margin:0 0 4px}h2{font-size:14px;margin:14px 0 6px}.mut{color:var(--mut);font-size:12.5px}
+#estado{display:flex;gap:8px;align-items:center;margin:8px 0 4px;flex-wrap:wrap}.dot{width:10px;height:10px;border-radius:50%;background:var(--bad)}
+.chip{font-size:11.5px;border:1px solid var(--line);border-radius:10px;padding:1px 7px;color:var(--mut)}.chip.on{color:var(--ok);border-color:#1f7a43}
+.caja{border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px}
+.caja.ik{border-color:#9a5a26}
+.fila{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.nom{font-weight:700}.tipo{font-size:11px;color:var(--mut);margin-left:6px}
+.val{font:600 13px ui-monospace,monospace}.real{color:var(--ok)}.obj{color:var(--acc)}
+input[type=range]{width:100%;margin:6px 0 2px;accent-color:var(--acc)}
+.ik input[type=range]{accent-color:var(--ik)}
+input[type=number],input[type=text]{background:#111;color:var(--txt);border:1px solid var(--line);border-radius:4px;padding:3px;font:inherit}
+input[type=number]{width:72px}
+button{background:#2a3036;color:var(--txt);border:1px solid var(--line);border-radius:5px;padding:4px 8px;cursor:pointer;font:inherit}
+button:hover{border-color:var(--acc)}button:disabled{opacity:.4;cursor:not-allowed}button.rojo{background:#5b1f1f;border-color:#7f2a2a}button.nar{background:#5a3412;border-color:#9a5a26;font-weight:600}
+.barra{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.eje{display:grid;grid-template-columns:22px 1fr 74px;gap:6px;align-items:center}
+.eje b{color:var(--ik)}
+#ikinfo{font:12.5px ui-monospace,monospace;background:#0d1014;border-radius:6px;padding:6px 8px;margin:6px 0;white-space:pre-wrap}
+.malo{color:var(--bad)}.bien{color:var(--ok)}
+#log{font:12px ui-monospace,monospace;color:var(--mut);background:#111;border-radius:6px;padding:6px;height:120px;overflow:auto;white-space:pre-wrap}
+#vista{position:relative}#vista canvas{display:block}
+#leyenda{position:absolute;right:12px;top:10px;font-size:12px;color:var(--mut);background:#0009;padding:6px 10px;border-radius:6px;line-height:1.5}
+label{font-size:12.5px;color:var(--mut)}
+.caja.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+#rangos{width:100%;border-collapse:collapse;font-size:12.5px}#rangos td{padding:3px 2px;border-top:1px solid var(--line)}
+#rangos tr.sel td{background:#1e293b}#rangos input{width:54px}#rangos button{padding:2px 5px;font-size:12px}
+#rangos .act{font:12px ui-monospace,monospace;color:var(--ok);text-align:right}
+#puntos div{display:flex;gap:4px;align-items:center;margin:3px 0}#puntos span{flex:1;font:12px ui-monospace,monospace}
+details{margin:6px 0}summary{cursor:pointer;color:var(--mut);font-size:12.5px}
+details p{font-size:12.5px;line-height:1.45;color:var(--mut)}
+#sinc{position:fixed;inset:0;background:#0b0b0b;overflow-x:hidden;overflow-y:scroll;padding:16px 20px;display:none;z-index:5}#sinc.ver{display:block}
+#sinc h3{margin:0;font-size:16px}#sinc .sub{color:#9c9c9c;font-size:12.5px;margin:2px 0 12px}#sinc h5{font-size:15px;margin:18px 0 8px;color:#efefef}
+#parTabla input{width:62px}#parTabla td,#parTabla th{padding:3px 4px}
+.progreso{height:6px;background:#111;border-radius:3px;overflow:hidden;margin:4px 0}.progreso i{display:block;height:100%;background:var(--acc);width:0}
+#graf{position:fixed;inset:0;background:#0b0b0b;overflow-x:hidden;overflow-y:scroll;padding:16px 20px;display:none;z-index:5}
+#graf.ver{display:block}
+#graf h3{margin:0;font-size:16px}#graf .sub{color:#9c9c9c;font-size:12.5px;margin:2px 0 12px}
+.rejilla{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media (max-width:1100px){.rejilla{grid-template-columns:1fr}}
+.tarjeta{background:#191919;border-radius:10px;padding:12px 14px;position:relative}
+.tarjeta h4{margin:0 0 2px;font-size:13.5px;font-weight:600;color:#efefef}.tarjeta .nota{color:#9c9c9c;font-size:12px;margin-bottom:6px}
+.tarjeta canvas{width:100%;display:block}
+.leyendaG{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:#9c9c9c;margin:4px 0}.leyendaG span{white-space:nowrap}
+.leyendaG i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.tip{position:fixed;pointer-events:none;max-width:320px;background:#262626;border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:6px 8px;font:12px ui-monospace,monospace;color:#efefef;display:none;white-space:pre;z-index:10}
+table.res{width:100%;border-collapse:collapse;font-size:12.5px}table.res th,table.res td{padding:5px 6px;text-align:right;border-bottom:1px solid #303030}
+table.res th:first-child,table.res td:first-child{text-align:left}table.res th{color:#9c9c9c;font-weight:500}
+.sim{display:inline-block;background:#5a3412;color:#fed7aa;border-radius:4px;padding:1px 6px;font-size:12px;margin-left:8px;font-weight:600}
+#ensEstado{font:12.5px ui-monospace,monospace;color:var(--mut);margin:4px 0}
+select{background:#111;color:var(--txt);border:1px solid var(--line);border-radius:4px;padding:3px;font:inherit}
+</style>
+<script type="importmap">{"imports":{"three":"/lib/three.module.js"}}</script>
+</head><body>
+<div id="panel">
+<h1>Brazo 5 GDL · mando + IK</h1>
+<div class="mut">Firmware <b>mando_brazo</b>. Sólido = brazo real, azul = objetivo del ESP32, naranja = solución de la cinemática inversa (aún sin enviar).</div>
+<div id="estado"><div class="dot" id="dot"></div><span id="modo">conectando…</span></div>
+<div id="estado2" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+ <span class="chip" id="chMando">mando</span><span class="chip" id="chPid">PID hombro</span>
+ <span class="chip" id="chB">base</span><span class="chip" id="chH">hombro</span><span class="chip" id="chTray" hidden>trayectoria</span>
+</div>
+<div class="barra">
+ <button id="bz" title="La posición actual de base y hombro pasa a ser 0 (brazo recto hacia arriba)">fijar cero</button>
+ <button id="bcasa">casa</button>
+ <button id="bpid">PID on/off</button>
+ <button id="bp" class="rojo" title="Frena los motores DC y suelta el PID (el hombro puede caer). Tecla Espacio.">PARAR</button>
+</div>
+
+<h2>Cinemática inversa · punta de la pinza</h2>
+<div class="caja ik">
+ <div class="eje"><b>X</b><input type="range" id="sx" step="1"><input type="number" id="nx" step="1"></div>
+ <div class="eje"><b>Y</b><input type="range" id="sy" step="1"><input type="number" id="ny" step="1"></div>
+ <div class="eje"><b>Z</b><input type="range" id="sz" step="1"><input type="number" id="nz" step="1"></div>
+ <div class="mut" style="margin:4px 0">mm, desde el centro de la base en la mesa. X hacia delante, Y a la izquierda, Z arriba.</div>
+ <div class="fila" style="flex-wrap:wrap;justify-content:flex-start;gap:10px">
+  <label><input type="radio" name="codo" value="arriba" checked> codo arriba</label>
+  <label><input type="radio" name="codo" value="abajo"> codo abajo</label>
+  <label>pinza <input type="number" id="lpinza" step="1" style="width:56px"> mm</label>
+ </div>
+ <div class="fila" style="flex-wrap:wrap;justify-content:flex-start;gap:10px;margin-top:4px">
+  <label><input type="checkbox" id="recta" checked> en línea recta</label>
+  <label>a <input type="number" id="vrecta" value="40" min="5" max="150" style="width:50px"> mm/s</label>
+  <label><input type="checkbox" id="ikvivo"> en vivo</label>
+ </div>
+ <div id="ikinfo">—</div>
+ <div class="barra" style="margin:4px 0">
+  <button class="nar" id="bir">Ir ahí</button>
+  <button id="baqui" title="Pone X, Y, Z en la punta del brazo real">desde la posición real</button>
+ </div>
+ <div class="mut">Teclas: W/S = X, A/D = Y, Q/E = Z (5 mm; con Shift 20 mm). Intro = ir. Shift + clic en la escena = mover X, Y a ese punto (a la Z actual).</div>
+ <details><summary>¿Cómo se calcula?</summary>
+ <p>La muñeca solo gira sobre sí misma, así que la punta de la pinza está en la prolongación del antebrazo y la posición la deciden <b>base, hombro y codo</b> (3 incógnitas para 3 coordenadas).<br>
+ 1) Base: θ<sub>b</sub> = atan2(Y, X). Así el problema queda en el plano vertical del brazo, con r = √(X²+Y²) y z = Z − altura del hombro.<br>
+ 2) Brazo plano de 2 eslabones (L1 = brazo, L2 = antebrazo + pinza), ángulos medidos desde la vertical:
+ cos θ<sub>c</sub> = (r² + z² − L1² − L2²) / (2·L1·L2) → dos soluciones (±): codo arriba o abajo.<br>
+ θ<sub>h</sub> = atan2(r, z) − atan2(L2·sen θ<sub>c</sub>, L1 + L2·cos θ<sub>c</sub>).<br>
+ Si |cos θ<sub>c</sub>| &gt; 1 el punto está fuera del alcance. También se prueba la base girada 180° con r negativo (alcanzar por detrás) y se elige la solución que cabe en los límites y está más cerca de la posición actual.<br>
+ En línea recta: se trocea la recta en puntos cada 50 ms y se resuelve la IK en cada uno.</p></details>
+</div>
+
+<h2>Rangos (para que no se choque ni tire de los cables)</h2>
+<div class="mut">Se guardan en el ESP32 y valen también con el mando: cerca del final va despacio y no deja pasar. Mueve la articulación hasta el extremo seguro (con el mando o abajo) y pulsa <b>mín aquí</b> / <b>máx aquí</b>, o escribe los números y pulsa ✓. Base y hombro cuentan desde el cero: enciende siempre con el brazo en su marca. El arco verde del 3D es el rango de la fila elegida.</div>
+<table id="rangos"></table>
+<div class="barra" style="margin:6px 0"><button id="blimreset" title="Vuelve a los rangos de fábrica del firmware">rangos por defecto</button></div>
+
+<h2>Articulaciones</h2>
+<label><input type="checkbox" id="vivo"> enviar mientras arrastro (si no, al soltar)</label>
+<div id="arts" style="margin-top:8px"></div>
+
+<h2>Ensayo de repetibilidad (con PID / sin PID)</h2>
+<div class="caja">
+ <div class="fila" style="justify-content:flex-start;gap:8px;flex-wrap:wrap">
+  <label>movimiento <select id="ensMov"><option value="recoger">Recoger y dejar (4 puntos)</option><option value="barrido">Barrido de la base (3 puntos)</option><option value="guardados">Mis puntos guardados</option></select></label>
+  <label>repeticiones <input type="number" id="ensReps" value="10" min="1" max="50" style="width:52px"></label>
+ </div>
+ <div class="fila" style="justify-content:flex-start;gap:10px;flex-wrap:wrap;margin-top:4px">
+  <label><input type="checkbox" id="ensPid" checked> con PID</label><label><input type="checkbox" id="ensCnt" checked> sin PID</label>
+  <label>tolerancia <input type="number" id="ensTolMm" value="5" step="0.5" style="width:48px"> mm</label>
+  <label><input type="number" id="ensTolDeg" value="1" step="0.1" style="width:44px"> °</label>
+ </div>
+ <div id="ensInfo" class="mut" style="margin:6px 0"></div>
+ <div class="barra" style="margin:4px 0">
+  <button class="nar" id="ensIr">Empezar ensayo</button><button id="ensParar" class="rojo">parar</button>
+  <button id="ensVer">ver gráficas</button><button id="ensPrevia" title="Pone el fantasma naranja en cada punto">ver puntos</button>
+ </div>
+ <div id="ensEstado"></div>
+ <div class="mut">El brazo hace el movimiento N veces con PID y N veces sin PID (contando), se para en cada punto y apunta dónde ha quedado según los encoders. Antes: brazo en su cero y nada alrededor. Espacio = parar.</div>
+</div>
+
+<h2>Gemelo digital y PID (base y hombro)</h2>
+<div class="caja">
+ <table class="res" id="parTabla"></table>
+ <div class="barra" style="margin:6px 0"><button id="parGuardar" title="Manda las ganancias al ESP32 y las guarda (ESP32 + config_brazo.json)">guardar ganancias</button></div>
+ <div class="mut" id="cfgInfo"></div>
+ <div class="fila" style="justify-content:flex-start;gap:10px;flex-wrap:wrap;margin-top:8px">
+  <label><input type="checkbox" id="sinB" checked> base</label><label><input type="checkbox" id="sinH" checked> hombro</label>
+  <label><input type="checkbox" id="sinAuto" checked> autotune del PID</label>
+  <label>excitación <input type="number" id="sinDur" value="30" min="9" max="90" style="width:48px"> s</label>
+ </div>
+ <div class="barra" style="margin:6px 0">
+  <button class="nar" id="sinIr">Sincronizar gemelo digital</button><button id="sinParar" class="rojo">parar</button><button id="sinVer">ver resultados</button>
+ </div>
+ <div class="progreso"><i id="sinBarra"></i></div>
+ <div id="sinEstado" style="font:12.5px ui-monospace,monospace;color:var(--mut)"></div>
+ <details><summary>¿Qué hace?</summary><p>Con el brazo real, para cada articulación: 1) la mueve en lazo abierto (escalones, PWM aleatorio y un barrido) alrededor del centro de su rango; 2) hace tres pasos con el PID que tiene ahora; 3) con esos datos ajusta el modelo físico (gemelo) y entrena la red que corrige lo que el modelo no explica; 4) busca en el gemelo mejores kp, ki, kd y f (autotune) y los pone; 5) repite los tres pasos con el PID nuevo y el gemelo hace los mismos pasos. Si con las ganancias nuevas va peor en el brazo real, vuelve a las de antes. Todo queda guardado en el ESP32, en <b>config_brazo.json</b> y en la carpeta <b>sincronizaciones</b>. Unos 3 minutos. Antes: brazo en su cero, codo recto y nada alrededor.</p></details>
+</div>
+
+<h2>Puntos guardados</h2>
+<div class="barra" style="margin:4px 0">
+ <button id="bguardar">guardar posición actual</button>
+ <button id="bsecuencia">reproducir todos</button>
+</div>
+<div id="puntos" class="mut">(ninguno)</div>
+
+<h2>Mensajes del ESP32</h2>
+<div style="display:flex;gap:4px;margin-bottom:6px"><input type="text" id="cmd" placeholder="orden (p. ej. ?, n, inv, cal 90, kp 10)" style="flex:1"><button id="bcmd">enviar</button></div>
+<div id="log"></div>
+</div>
+<div id="vista"><div id="graf">
+ <div class="fila" style="align-items:flex-start">
+  <div><h3 id="gTit">Ensayo</h3><div class="sub" id="gSub"></div></div>
+  <div style="display:flex;gap:6px;align-items:center"><select id="gLista"></select><button id="gCerrar">cerrar ✕</button></div>
+ </div>
+ <div class="rejilla">
+  <div class="tarjeta" style="grid-column:1/-1"><h4>Resumen</h4><div class="nota" id="gNotaRes"></div><table class="res" id="gRes"></table></div>
+  <div class="tarjeta"><h4>Base: ángulo durante una repetición</h4><div class="nota">grados frente a segundos desde el inicio de la repetición · trazo fino = objetivo</div><div class="leyendaG" id="lgB"></div><canvas id="cB" height="260"></canvas></div>
+  <div class="tarjeta"><h4>Hombro: ángulo durante una repetición</h4><div class="nota">grados frente a segundos desde el inicio de la repetición · trazo fino = objetivo</div><div class="leyendaG" id="lgH"></div><canvas id="cH" height="260"></canvas></div>
+  <div class="tarjeta"><h4>Dónde se para: error de cada llegada</h4><div class="nota">error de la base (°) frente a error del hombro (°) · el recuadro es la tolerancia</div><div class="leyendaG" id="lgS"></div><canvas id="cS" height="300"></canvas></div>
+  <div class="tarjeta"><h4 id="gTitBar">Por punto</h4><div class="nota"><select id="gMetrica">
+    <option value="pct_mismo">% de llegadas al MISMO punto (± tolerancia del centro de sus llegadas)</option>
+    <option value="pct_llega">% de llegadas al punto MANDADO (± tolerancia)</option>
+    <option value="rp_mm">repetibilidad RP (mm, ISO 9283)</option>
+    <option value="error_mm">error medio de la punta (mm)</option>
+    <option value="tiempo">tiempo medio de llegada (s)</option></select></div>
+   <div class="leyendaG" id="lgP"></div><canvas id="cP" height="300"></canvas></div>
+  <div class="tarjeta" style="grid-column:1/-1"><h4>Por punto (tabla)</h4><table class="res" id="gPuntos"></table></div>
+ </div>
+</div>
+<div class="tip" id="tip"></div>
+<div id="sinc">
+ <div class="fila" style="align-items:flex-start">
+  <div><h3 id="sTit">Sincronización del gemelo</h3><div class="sub" id="sSub"></div></div>
+  <div style="display:flex;gap:6px;align-items:center"><select id="sLista"></select><button id="sCerrar">cerrar ✕</button></div>
+ </div>
+ <div id="sCuerpo"></div>
+</div>
+<div id="leyenda">sólido = real · <span style="color:#60a5fa">azul</span> = objetivo · <span style="color:var(--ik)">naranja</span> = IK<br>ratón: girar / rueda: zoom / derecho: desplazar<br>Shift + clic: mover el objetivo X, Y</div></div>
+<script type="module">
+import * as THREE from 'three';
+import {STLLoader} from '/lib/STLLoader.js';
+import {OrbitControls} from '/lib/OrbitControls.js';
+
+const cfg = await (await fetch('/config')).json();
+const A = cfg.artic, ORD = cfg.orden, SG = cfg.signo, CERO = cfg.cero, G = cfg.geom;
+const $ = id => document.getElementById(id);
+const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+const modelo = (k, v) => SG[k] * v + CERO[k];          // grados del firmware -> modelo
+const firmware = (k, v) => SG[k] * (v - CERO[k]);      // modelo -> firmware
+let est = null, sel = 'b';
+
+// ---------- escena
+const vista = $('vista');
+const ren = new THREE.WebGLRenderer({antialias:true}); ren.setPixelRatio(devicePixelRatio); vista.appendChild(ren.domElement);
+const esc = new THREE.Scene(); esc.background = new THREE.Color(0x14171a);
+const cam = new THREE.PerspectiveCamera(40, 1, 1, 5000); cam.position.set(560, 420, 560);
+const orb = new OrbitControls(cam, ren.domElement); orb.target.set(0, 180, 0); orb.update();
+esc.add(new THREE.HemisphereLight(0xffffff, 0x333344, 1.6));
+const sol = new THREE.DirectionalLight(0xffffff, 1.6); sol.position.set(300, 600, 200); esc.add(sol);
+esc.add(new THREE.GridHelper(800, 16, 0x3a4048, 0x262b30));
+const ejes = new THREE.AxesHelper(120); ejes.position.y = 0.5; esc.add(ejes);   // rojo X, verde Z (arriba), azul -Y
+function redim(){ const w = vista.clientWidth, h = vista.clientHeight; ren.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+addEventListener('resize', redim); redim();
+// coordenadas del brazo (z arriba, mm) <-> three.js (y arriba)
+const a3 = p => new THREE.Vector3(p.x, p.z, -p.y);
+
+const COL = {base:0x6b7280, torreta:0xc8202a, brazo:0xd9b44a, antebrazo:0x3b82f6, pinza:0x22c55e};
+function cadena(tipo){
+  const raiz = new THREE.Group(); raiz.rotation.x = -Math.PI/2;
+  const g = {raiz, tipo, base:new THREE.Group()}; raiz.add(g.base);
+  g.jb = new THREE.Group(); g.jb.position.set(0,0,G.z_base);      g.base.add(g.jb);
+  g.jh = new THREE.Group(); g.jh.position.set(0,0,G.z_hombro);    g.jb.add(g.jh);
+  g.jc = new THREE.Group(); g.jc.position.set(0,0,G.l_brazo);     g.jh.add(g.jc);
+  g.jm = new THREE.Group(); g.jm.position.set(0,0,G.l_antebrazo); g.jc.add(g.jm);
+  g.padre = {base:g.base, torreta:g.jb, brazo:g.jh, antebrazo:g.jc, pinza:g.jm};
+  esc.add(raiz); return g;
+}
+const real = cadena('real'), obj = cadena('obj'), prev = cadena('ik');
+const carga = new STLLoader();
+for (const n of ['base','torreta','brazo','antebrazo','pinza']) {
+  carga.load('/mallas/' + n + '.stl', geo => {
+    geo.computeVertexNormals();
+    real.padre[n].add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:COL[n], metalness:.1, roughness:.6})));
+    if (n === 'base') return;
+    obj.padre[n].add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color:0x60a5fa, transparent:true, opacity:.16, depthWrite:false})));
+    prev.padre[n].add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color:0xfb923c, transparent:true, opacity:.22, depthWrite:false})));
+  }, undefined, () => log('! no se pudo cargar ' + n + '.stl: falta la carpeta "mallas" junto a dashboard.py'));
+}
+function pose(g, q){   // q en grados del FIRMWARE
+  g.jb.rotation.z = rad(modelo('b', q.b));
+  g.jh.rotation.y = rad(modelo('h', q.h));
+  g.jc.rotation.y = rad(modelo('c', q.c));
+  g.jm.rotation.z = rad(modelo('m', q.m));
+}
+const bola = (c, r) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), new THREE.MeshBasicMaterial({color:c})); esc.add(m); return m; };
+const marcaObj = bola(0xfb923c, 7), marcaReal = bola(0xfacc15, 4.5);
+const sombra = new THREE.Mesh(new THREE.RingGeometry(6, 9, 24), new THREE.MeshBasicMaterial({color:0xfb923c, side:THREE.DoubleSide}));
+sombra.rotation.x = -Math.PI/2; esc.add(sombra);
+const linMat = new THREE.LineDashedMaterial({color:0xfb923c, dashSize:6, gapSize:4});
+const linea = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), linMat); esc.add(linea);
+
+// ---------- cinemática (ángulos del MODELO, en grados; 0 = recto hacia arriba)
+const L1 = () => G.l_brazo, L2 = () => G.l_antebrazo + G.pinza, Z0 = () => G.z_base + G.z_hombro;
+function directa(q){   // q firmware -> punta de la pinza (mm)
+  const b = rad(modelo('b', q.b)), h = rad(modelo('h', q.h)), c = rad(modelo('c', q.c));
+  const r = L1() * Math.sin(h) + L2() * Math.sin(h + c);
+  const z = Z0() + L1() * Math.cos(h) + L2() * Math.cos(h + c);
+  return {x: r * Math.cos(b), y: r * Math.sin(b), z};
+}
+const dentro = (k, v) => v >= A[k].min - 1e-6 && v <= A[k].max + 1e-6;
+const norm180 = a => { a = ((a + 180) % 360 + 360) % 360 - 180; return a; };
+// devuelve {ok, q, motivo, todas}; "cerca" = configuración de la que partimos (para elegir la solución más parecida)
+function inversa(p, codo, cerca){
+  const sols = [], rr = Math.hypot(p.x, p.y), zz = p.z - Z0(), l1 = L1(), l2 = L2();
+  const D = (rr*rr + zz*zz - l1*l1 - l2*l2) / (2 * l1 * l2);
+  if (Math.abs(D) > 1) return {ok:false, motivo: D > 1 ? 'fuera de alcance (demasiado lejos)' : 'fuera de alcance (demasiado cerca del hombro)'};
+  const bBase = rr < 1e-6 ? modelo('b', cerca.b) : deg(Math.atan2(p.y, p.x));
+  for (const s of [1, -1]) {                       // s = -1: base girada 180° y alcanzar "por detrás"
+    const r = s * rr, bm0 = norm180(bBase + (s < 0 ? 180 : 0)), par = [];
+    for (const e of [1, -1]) {
+      const c = e * Math.acos(D);
+      const h = Math.atan2(r, zz) - Math.atan2(l2 * Math.sin(c), l1 + l2 * Math.cos(c));
+      par.push({h, c, codoZ: l1 * Math.cos(h)});    // altura del codo sobre el hombro
+    }
+    par[0].arriba = par[0].codoZ >= par[1].codoZ; par[1].arriba = !par[0].arriba;   // codo arriba = el más alto
+    for (const so of par) for (const vuelta of [0, 360, -360]) {   // la base puede tener límites más allá de ±180
+      const q = {b: firmware('b', bm0 + vuelta), h: firmware('h', deg(so.h)), c: firmware('c', deg(so.c)), m: cerca.m, pz: cerca.pz};
+      const ok = dentro('b', q.b) && dentro('h', q.h) && dentro('c', q.c);
+      if (vuelta && !ok) continue;
+      sols.push({q, ok, arriba: so.arriba, dist: Math.abs(q.b - cerca.b) + Math.abs(q.h - cerca.h) + Math.abs(q.c - cerca.c)});
+    }
+  }
+  const buenas = sols.filter(s => s.ok);
+  if (!buenas.length) {
+    const lims = sols.map(s => ['b','h','c'].filter(k => !dentro(k, s.q[k])).map(k => A[k].nombre.toLowerCase()).join(', '));
+    return {ok:false, motivo:'fuera de los límites de: ' + lims.sort((a, b) => a.length - b.length)[0], q: sols.sort((a, b) => a.dist - b.dist)[0]?.q};
+  }
+  buenas.sort((a, b) => ((a.arriba !== (codo === 'arriba')) - (b.arriba !== (codo === 'arriba'))) * 1e6 + a.dist - b.dist);
+  return {ok:true, q: buenas[0].q, arriba: buenas[0].arriba};
+}
+
+// ---------- panel de articulaciones
+const ui = {}, artsEl = $('arts');
+for (const k of ORD) {
+  const a = A[k], d = document.createElement('div'); d.className = 'caja';
+  d.innerHTML = `<div class="fila"><span><span class="nom">${a.nombre}</span><span class="tipo">${a.tipo}</span></span>
+   <span class="val"><span class="real" id="r_${k}">0.0</span> → <span class="obj" id="o_${k}">0.0</span></span></div>
+   <input type="range" id="s_${k}" min="${a.min}" max="${a.max}" step="0.5" value="0">
+   <div class="fila"><span class="mut">grados</span><input type="number" id="n_${k}" min="${a.min}" max="${a.max}" step="0.5" value="0"></div>
+`;
+  artsEl.appendChild(d);
+  ui[k] = {div:d, r:d.querySelector('#r_'+k), o:d.querySelector('#o_'+k), s:d.querySelector('#s_'+k), n:d.querySelector('#n_'+k), t:0};
+  d.onclick = () => elegir(k);
+  const enviarArt = v => { ui[k].t = performance.now(); orden(`${k} ${(+v).toFixed(1)}`); };
+  ui[k].s.oninput = () => { ui[k].t = performance.now(); ui[k].n.value = ui[k].s.value; if ($('vivo').checked) enviarArtLento(k, ui[k].s.value); };
+  ui[k].s.onchange = () => enviarArt(ui[k].s.value);
+  ui[k].n.onchange = () => { ui[k].s.value = ui[k].n.value; enviarArt(ui[k].n.value); };
+}
+// ---------- rangos
+const tabla = $('rangos');
+for (const k of ORD) {
+  const tr = document.createElement('tr'); tr.id = 'fr_' + k;
+  tr.innerHTML = `<td><b>${A[k].nombre}</b></td><td class="act" id="ra_${k}">0</td>
+   <td><input type="number" id="lo_${k}" step="1"></td><td><input type="number" id="hi_${k}" step="1"></td>
+   <td><button id="ok_${k}" title="guardar los números escritos">✓</button></td>
+   <td><button id="mn_${k}">mín aquí</button></td><td><button id="mx_${k}">máx aquí</button></td>`;
+  tabla.appendChild(tr);
+  tr.onclick = () => elegir(k);
+  const editado = () => { ui[k].tLim = performance.now(); };
+  tr.querySelector('#lo_'+k).oninput = editado; tr.querySelector('#hi_'+k).oninput = editado;
+  tr.querySelector('#ok_'+k).onclick = async () => {
+    ui[k].tLim = 0;
+    const r = await fetch('/limites', {method:'POST', body:JSON.stringify({k, min:+$('lo_'+k).value, max:+$('hi_'+k).value})});
+    if (!r.ok) log('! ' + (await r.json()).error);
+  };
+  tr.querySelector('#mn_'+k).onclick = () => { ui[k].tLim = 0; orden(`limaqui ${k} min`); };
+  tr.querySelector('#mx_'+k).onclick = () => { ui[k].tLim = 0; orden(`limaqui ${k} max`); };
+}
+$('blimreset').onclick = () => { if (confirmar('¿Volver a los rangos por defecto (sin protección)?')) orden('limreset'); };
+let limsTxt = '';
+function actualizarRangos(lims){
+  const txt = JSON.stringify(lims);
+  for (const k of ORD) {
+    const [lo, hi] = lims[k];
+    if (performance.now() - (ui[k].tLim || 0) > 8000) {          // no pisa lo que estás escribiendo
+      if (document.activeElement !== $('lo_'+k)) $('lo_'+k).value = lo;
+      if (document.activeElement !== $('hi_'+k)) $('hi_'+k).value = hi;
+    }
+  }
+  if (txt === limsTxt) return; limsTxt = txt;
+  for (const k of ORD) {
+    const [lo, hi] = lims[k]; A[k].min = lo; A[k].max = hi;
+    ui[k].s.min = ui[k].n.min = lo; ui[k].s.max = ui[k].n.max = hi;
+  }
+  calcularIK(); arco3D();
+}
+// arco verde del rango de la articulación elegida (en su eje, sobre el brazo real)
+let arco = null;
+function arco3D(){
+  if (arco) { arco.parent.remove(arco); arco.geometry.dispose(); arco = null; }
+  if (!['b','h','c','m'].includes(sel)) return;
+  const a1 = rad(modelo(sel, A[sel].min)), a2 = rad(modelo(sel, A[sel].max));
+  const r0 = sel === 'b' ? 95 : 70, ini = Math.min(a1, a2), largo = Math.abs(a2 - a1);
+  const m = new THREE.Mesh(new THREE.RingGeometry(r0, r0 + 16, 64, 1, ini, largo),
+    new THREE.MeshBasicMaterial({color:0x22c55e, transparent:true, opacity:.5, side:THREE.DoubleSide, depthTest:false}));
+  m.renderOrder = 10;
+  const J = {b:[real.base, G.z_base, 'z'], h:[real.jb, G.z_hombro, 'y'], c:[real.jh, G.l_brazo, 'y'], m:[real.jc, G.l_antebrazo, 'z']}[sel];
+  m.position.set(0, 0, J[1]);
+  if (J[2] === 'y')   // plano XZ: ángulo 0 = hacia arriba (+Z), positivo hacia +X (como rotation.y)
+    m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0,0,1), new THREE.Vector3(1,0,0), new THREE.Vector3(0,1,0)));
+  J[0].add(m); arco = m;
+}
+function elegir(k){
+  sel = k;
+  for (const j of ORD) { ui[j].div.classList.toggle('sel', j === k); $('fr_'+j).classList.toggle('sel', j === k); }
+  arco3D();
+}
+const ultEnvio = {};
+function enviarArtLento(k, v){ const t = performance.now(); if (t - (ultEnvio[k] || 0) > 120) { ultEnvio[k] = t; orden(`${k} ${(+v).toFixed(1)}`, true); } }
+
+// ---------- órdenes
+async function orden(linea, silencio=false){
+  try { const r = await fetch('/orden', {method:'POST', body:JSON.stringify({linea, silencio})}); if (!r.ok) log('! ' + (await r.json()).error); }
+  catch(e){ log('! dashboard.py no responde'); }
+}
+async function trayectoria(puntos, dt){
+  const r = await fetch('/trayectoria', {method:'POST', body:JSON.stringify({puntos, dt})});
+  if (!r.ok) log('! ' + (await r.json()).error);
+}
+$('bz').onclick = () => { if (confirmar('¿Fijar el cero? Pon antes el brazo recto hacia arriba.')) orden('z'); };
+$('bcasa').onclick = () => orden('casa');
+$('bp').onclick = () => orden('p');
+$('bpid').onclick = () => orden('pid ' + ((est?.pid || est?.pid_b) ? 0 : 1));
+$('bcmd').onclick = () => { if ($('cmd').value.trim()) { orden($('cmd').value); $('cmd').value = ''; } };
+$('cmd').onkeydown = e => { if (e.key === 'Enter') $('bcmd').onclick(); };
+function confirmar(t){ return window.confirm(t); }
+function log(t){ const l = $('log'); l.textContent += t + '\n'; l.scrollTop = l.scrollHeight; }
+
+// ---------- IK: entradas
+const ALC = Math.ceil(G.l_brazo + G.l_antebrazo + G.pinza + 20);
+const P = {x: 0, y: 0, z: 0};
+const rangos = {x:[-ALC, ALC], y:[-ALC, ALC], z:[0, Math.ceil(G.z_base + G.z_hombro + ALC)]};
+for (const e of ['x','y','z']) {
+  $('s'+e).min = rangos[e][0]; $('s'+e).max = rangos[e][1];
+  $('s'+e).oninput = () => { P[e] = +$('s'+e).value; $('n'+e).value = P[e]; calcularIK(); vivoIK(); };
+  $('n'+e).onchange = () => { P[e] = +$('n'+e).value; $('s'+e).value = P[e]; calcularIK(); vivoIK(); };
+}
+$('lpinza').value = G.pinza;
+$('lpinza').onchange = () => { G.pinza = Math.max(0, +$('lpinza').value); calcularIK(); };
+for (const r of document.querySelectorAll('input[name=codo]')) r.onchange = () => { calcularIK(); vivoIK(); };
+function ponerP(p){ for (const e of ['x','y','z']) { P[e] = Math.round(p[e]); $('s'+e).value = P[e]; $('n'+e).value = P[e]; } calcularIK(); }
+const codoPref = () => document.querySelector('input[name=codo]:checked').value;
+let solIK = null;
+const qActual = () => est ? {...est.objetivo} : {b:0, h:0, c:0, m:0, pz:0};
+function calcularIK(){
+  const s = inversa(P, codoPref(), qActual()); solIK = s;
+  const info = $('ikinfo');
+  const fx = v => v.toFixed(1).padStart(7);
+  if (s.ok) {
+    info.innerHTML = `<span class="bien">alcanzable</span> (codo ${s.arriba ? 'arriba' : 'abajo'})\nbase ${fx(s.q.b)}°  hombro ${fx(s.q.h)}°  codo ${fx(s.q.c)}°`;
+  } else info.innerHTML = `<span class="malo">${s.motivo}</span>` + (s.q ? `\n(base ${fx(s.q.b)}°  hombro ${fx(s.q.h)}°  codo ${fx(s.q.c)}°)` : '');
+  marcaObj.material.color.setHex(s.ok ? 0xfb923c : 0xef4444); sombra.material.color.setHex(s.ok ? 0xfb923c : 0xef4444);
+  marcaObj.position.copy(a3(P)); sombra.position.copy(a3({...P, z:0.6}));
+  linea.geometry.setFromPoints([a3(P), a3({...P, z:0})]); linea.computeLineDistances();
+  prev.raiz.visible = !!s.q;
+  if (s.q) pose(prev, s.q);
+  $('bir').disabled = !s.ok;
+}
+let tVivo = 0;
+function vivoIK(){
+  if (!$('ikvivo').checked || !solIK?.ok) return;
+  const t = performance.now(); if (t - tVivo < 150) return; tVivo = t;
+  for (const k of ['b','h','c']) orden(`${k} ${solIK.q[k].toFixed(1)}`, true);
+}
+// línea recta desde la punta REAL hasta P, resolviendo la IK cada 50 ms
+function irIK(){
+  if (!solIK?.ok) return log('! el punto no es alcanzable');
+  if (!est) return;
+  if (!$('recta').checked) { for (const k of ['b','h','c']) orden(`${k} ${solIK.q[k].toFixed(1)}`); return; }
+  const q0 = {...est.real}, p0 = directa(q0), v = Math.max(5, +$('vrecta').value || 40), dt = 0.05;
+  const L = Math.hypot(P.x - p0.x, P.y - p0.y, P.z - p0.z), n = Math.max(1, Math.ceil(L / (v * dt)));
+  const pts = []; let cerca = {...est.objetivo};
+  for (let i = 1; i <= n; i++) {
+    const t = i / n, p = {x: p0.x + (P.x - p0.x) * t, y: p0.y + (P.y - p0.y) * t, z: p0.z + (P.z - p0.z) * t};
+    const s = inversa(p, codoPref(), cerca);
+    if (!s.ok) return log(`! la recta pasa por un punto no alcanzable (${s.motivo}) a ${Math.round(t * 100)} %. Quita "en línea recta" o elige otro punto.`);
+    if (i > 1 && Math.abs(s.q.b - cerca.b) > 25) return log('! en la recta la base tendría que dar un salto grande (pasa por encima del eje). Quita "en línea recta".');
+    pts.push({b: +s.q.b.toFixed(2), h: +s.q.h.toFixed(2), c: +s.q.c.toFixed(2)}); cerca = {...cerca, ...s.q};
+  }
+  log(`línea recta: ${L.toFixed(0)} mm en ${n} pasos (${(n * dt).toFixed(1)} s)`);
+  trayectoria(pts, dt);
+}
+$('bir').onclick = irIK;
+$('baqui').onclick = () => { if (est) ponerP(directa(est.real)); };
+
+// teclado
+addEventListener('keydown', e => {
+  if (['INPUT','TEXTAREA'].includes(document.activeElement.tagName) && document.activeElement.type !== 'range' && document.activeElement.type !== 'radio' && document.activeElement.type !== 'checkbox') return;
+  const paso = e.shiftKey ? 20 : 5, m = {w:['x',1], s:['x',-1], a:['y',1], d:['y',-1], e:['z',1], q:['z',-1]}[e.key.toLowerCase()];
+  if (m) { P[m[0]] += m[1] * paso; ponerP(P); vivoIK(); e.preventDefault(); }
+  else if (e.key === 'Enter') { irIK(); e.preventDefault(); }
+  else if (e.key === ' ') { orden('p'); e.preventDefault(); }
+});
+// Shift + clic: X, Y en el plano horizontal a la altura Z actual
+const ray = new THREE.Raycaster();
+ren.domElement.addEventListener('pointerdown', e => {
+  if (!e.shiftKey) return;
+  const r = ren.domElement.getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), cam);
+  const hit = new THREE.Vector3();
+  if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -P.z), hit)) { ponerP({x: hit.x, y: -hit.z, z: P.z}); vivoIK(); }
+});
+
+// ---------- puntos guardados
+let puntos = cfg.puntos || [];
+function pintarPuntos(){
+  const c = $('puntos'); c.innerHTML = puntos.length ? '' : '(ninguno)';
+  puntos.forEach((pt, i) => {
+    const d = document.createElement('div'), p = directa(pt.q);
+    d.innerHTML = `<span>${i + 1}. ${pt.nombre} · (${p.x.toFixed(0)}, ${p.y.toFixed(0)}, ${p.z.toFixed(0)})</span>`;
+    const ir = document.createElement('button'); ir.textContent = 'ir';
+    ir.onclick = () => { for (const k of ORD) orden(`${k} ${pt.q[k].toFixed(1)}`); };
+    const bo = document.createElement('button'); bo.textContent = '✕';
+    bo.onclick = () => { puntos.splice(i, 1); guardarPuntos(); };
+    d.append(ir, bo); c.appendChild(d);
+  });
+}
+async function guardarPuntos(){ pintarPuntos(); await fetch('/puntos', {method:'POST', body:JSON.stringify({puntos})}); }
+$('bguardar').onclick = () => {
+  if (!est) return;
+  const nombre = prompt('Nombre del punto', 'punto ' + (puntos.length + 1)); if (nombre === null) return;
+  puntos.push({nombre, q: {...est.objetivo}}); guardarPuntos();
+};
+// secuencia: interpola en articulaciones (máx 30 °/s) y espera 1 s en cada punto
+$('bsecuencia').onclick = () => {
+  if (!est || !puntos.length) return;
+  const dt = 0.05, pts = []; let q = {...est.objetivo};
+  for (const pt of puntos) {
+    const n = Math.max(1, Math.ceil(Math.max(...ORD.map(k => Math.abs(pt.q[k] - q[k]))) / (30 * dt)));
+    for (let i = 1; i <= n; i++) pts.push(Object.fromEntries(ORD.map(k => [k, +(q[k] + (pt.q[k] - q[k]) * i / n).toFixed(2)])));
+    for (let i = 0; i < 1 / dt; i++) pts.push({...pt.q});
+    q = {...pt.q};
+  }
+  trayectoria(pts, dt);
+};
+pintarPuntos();
+// ---------- ENSAYO de repetibilidad
+const MOVS = {   // puntos de la punta (mm) dentro del espacio de trabajo; la IK saca los ángulos con los rangos actuales
+  recoger: {nombre:'Recoger y dejar', pts:[
+    {n:'arriba centro', x:218, y:0, z:204, pz:10}, {n:'coger (derecha, abajo)', x:210, y:-101, z:88, pz:0},
+    {n:'arriba centro', x:218, y:0, z:204, pz:0}, {n:'dejar (izquierda, abajo)', x:210, y:101, z:88, pz:25}]},
+  barrido: {nombre:'Barrido de la base', pts:[
+    {n:'derecha', x:200, y:-120, z:110, pz:10}, {n:'centro', x:240, y:0, z:120, pz:10}, {n:'izquierda', x:200, y:120, z:110, pz:10}]},
+};
+function puntosEnsayo(){
+  const mov = $('ensMov').value;
+  if (mov === 'guardados') {
+    if (puntos.length < 2) return {error:'guarda antes al menos 2 puntos (sección Puntos guardados)'};
+    return {nombre:'Mis puntos guardados', pts: puntos.map(p => ({n:p.nombre, q:{...p.q}}))};
+  }
+  const M = MOVS[mov], pts = []; let cerca = {b:0, h:0, c:0, m:0, pz:0};
+  for (const p of M.pts) {
+    const s = inversa(p, 'arriba', cerca);
+    if (!s.ok) return {error:`"${p.n}" (${p.x}, ${p.y}, ${p.z}) no se alcanza con los rangos actuales: ${s.motivo}`};
+    const q = {...s.q, m:0, pz:Math.min(Math.max(p.pz, A.pz.min), A.pz.max)};
+    pts.push({n:p.n, q, xyz:[p.x, p.y, p.z]}); cerca = q;
+  }
+  return {nombre:M.nombre, pts};
+}
+function infoEnsayo(){
+  const r = puntosEnsayo();
+  if (r.error) { $('ensInfo').innerHTML = `<span class="malo">${r.error}</span>`; return r; }
+  const reps = +$('ensReps').value || 1, modos = (+$('ensPid').checked) + (+$('ensCnt').checked);
+  $('ensInfo').textContent = `${r.pts.length} puntos × ${reps} repeticiones × ${modos} modo(s) = ${r.pts.length * reps * modos} llegadas (unos ${Math.ceil(r.pts.length * reps * modos * 4.5 / 60)} min)`;
+  return r;
+}
+for (const id of ['ensMov','ensReps','ensPid','ensCnt']) $(id).onchange = infoEnsayo;
+let previa = -1;
+$('ensPrevia').onclick = () => {
+  const r = infoEnsayo(); if (r.error) return;
+  previa = (previa + 1) % r.pts.length; const p = r.pts[previa];
+  pose(prev, p.q); prev.raiz.visible = true; ponerP(directa(p.q));
+  log(`punto ${previa + 1}/${r.pts.length}: ${p.n} → base ${p.q.b.toFixed(1)}°, hombro ${p.q.h.toFixed(1)}°, codo ${p.q.c.toFixed(1)}°`);
+};
+$('ensIr').onclick = async () => {
+  const r = infoEnsayo(); if (r.error) return;
+  const modos = [...($('ensPid').checked ? ['pid'] : []), ...($('ensCnt').checked ? ['cnt'] : [])];
+  if (!modos.length) return log('! marca con PID, sin PID o los dos');
+  if (!confirmar(`El brazo se va a mover solo (${r.nombre}). ¿Está en su cero y sin nada alrededor?`)) return;
+  const res = await fetch('/ensayo', {method:'POST', body:JSON.stringify({puntos:r.pts.map(p => p.q), reps:+$('ensReps').value, modos,
+    tol_mm:+$('ensTolMm').value, tol_deg:+$('ensTolDeg').value, nombre_mov:r.nombre, xyz:r.pts.map(p => p.xyz || null),
+    nombres:r.pts.map(p => p.n)})});
+  if (!res.ok) log('! ' + (await res.json()).error);
+};
+$('ensParar').onclick = () => fetch('/ensayo', {method:'POST', body:JSON.stringify({parar:true})});
+$('ensVer').onclick = () => abrirGraficas();
+$('gCerrar').onclick = () => $('graf').classList.remove('ver');
+let ultimoEns = null, primeraEns = true;
+async function sondearEnsayo(){
+  try {
+    const e = await (await fetch('/ensayo')).json();
+    $('ensEstado').textContent = e.activo ? `${e.fase} · ${e.hecho}/${e.total}` : (e.fase ? `${e.fase}` : '');
+    $('ensIr').disabled = e.activo;
+    if (!primeraEns && e.ultimo && e.ultimo !== ultimoEns) abrirGraficas(e.ultimo);   // al terminar un ensayo, se abren solas
+    ultimoEns = e.ultimo; primeraEns = false;
+  } catch(err) {}
+  setTimeout(sondearEnsayo, 700);
+}
+sondearEnsayo();
+
+// ---------- gráficas (canvas, colores validados para fondo oscuro)
+const CM = {pid:'#338ced', cnt:'#e76624'}, NM = {pid:'con PID', cnt:'sin PID'};
+const TINTA = '#efefef', TINTA2 = '#9c9c9c', REJ = '#303030', EJE = '#474747';
+let ensDatos = null;
+async function abrirGraficas(nombre){
+  const lista = await (await fetch('/ensayos')).json();
+  if (!lista.length) return log('todavía no hay ensayos guardados');
+  nombre = nombre || lista[0];
+  $('gLista').innerHTML = lista.map(n => `<option ${n === nombre ? 'selected' : ''}>${n}</option>`).join('');
+  $('gLista').onchange = () => abrirGraficas($('gLista').value);
+  ensDatos = await (await fetch('/ensayos/' + nombre)).json();
+  $('graf').classList.add('ver');
+  pintarEnsayo();
+}
+$('gMetrica').onchange = () => ensDatos && pintarEnsayo();
+addEventListener('resize', () => $('graf').classList.contains('ver') && ensDatos && pintarEnsayo());
+
+function lienzo(id){
+  const cv = $(id), dpr = devicePixelRatio || 1;
+  if (!cv.dataset.alto) cv.dataset.alto = cv.getAttribute('height');   // alto en px de pantalla (no el del lienzo, que va x dpr)
+  const h = +cv.dataset.alto;
+  cv.style.height = h + 'px';
+  const w = cv.clientWidth;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  c.font = '11px system-ui,sans-serif'; return {cv, c, w, h};
+}
+function marcas(a, b, n = 5){   // ticks "bonitos"
+  const paso0 = (b - a) / n, mag = 10 ** Math.floor(Math.log10(paso0 || 1)), paso = [1, 2, 2.5, 5, 10].map(m => m * mag).find(p => p >= paso0) || mag;
+  const t = []; for (let v = Math.ceil(a / paso) * paso; v <= b + 1e-9; v += paso) t.push(+v.toFixed(6)); return t;
+}
+function marco(L, xr, yr, xt, yt, xlab, ylab){
+  const {c, w, h} = L, m = {l:46, r:10, t:16, b:34}, X = v => m.l + (v - xr[0]) / (xr[1] - xr[0]) * (w - m.l - m.r), Y = v => h - m.b - (v - yr[0]) / (yr[1] - yr[0]) * (h - m.t - m.b);
+  c.lineWidth = 1; c.strokeStyle = REJ; c.fillStyle = TINTA2; c.textAlign = 'right'; c.textBaseline = 'middle';
+  for (const v of yt) { c.beginPath(); c.moveTo(m.l, Y(v)); c.lineTo(w - m.r, Y(v)); c.stroke(); c.fillText(fmt(v), m.l - 6, Y(v)); }
+  c.textAlign = 'center'; c.textBaseline = 'top';
+  for (const v of xt) if (typeof v === 'number') c.fillText(fmt(v), X(v), h - m.b + 5);
+  c.strokeStyle = EJE; c.beginPath(); c.moveTo(m.l, h - m.b); c.lineTo(w - m.r, h - m.b); c.stroke();
+  c.fillText(xlab, (m.l + w - m.r) / 2, h - 15);
+  c.save(); c.translate(11, (m.t + h - m.b) / 2); c.rotate(-Math.PI / 2); c.fillText(ylab, 0, -4); c.restore();
+  return {X, Y, m};
+}
+const fmt = v => Math.abs(v) >= 100 ? v.toFixed(0) : (+v.toFixed(2)).toString();
+function leyenda(id, items){ $(id).innerHTML = items.map(([col, txt, dash]) => `<span><i style="background:${dash ? 'none' : col};border-top:${dash ? '2px dashed ' + col : 'none'}"></i>${txt}</span>`).join(''); }
+// tooltip: cada gráfica guarda una función que, con el ratón, devuelve texto o null
+const picks = {};
+function conTooltip(id){
+  const cv = $(id);
+  cv.onmousemove = ev => {
+    const r = cv.getBoundingClientRect(), t = picks[id]?.(ev.clientX - r.left, ev.clientY - r.top), tip = $('tip');
+    if (!t) { tip.style.display = 'none'; picks[id + '_dibujar']?.(null); return; }
+    tip.textContent = t.txt; tip.style.display = 'block';
+    // fijo en la ventana (no cambia el tamaño de la página ni las barras de desplazamiento)
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    tip.style.left = Math.min(ev.clientX + 14, innerWidth - tw - 8) + 'px';
+    tip.style.top = (ev.clientY + 12 + th > innerHeight ? ev.clientY - th - 10 : ev.clientY + 12) + 'px';
+    picks[id + '_dibujar']?.(t);
+  };
+  cv.onmouseleave = () => { $('tip').style.display = 'none'; picks[id + '_dibujar']?.(null); };
+}
+['cB','cH','cS','cP'].forEach(conTooltip);
+
+function pintarEnsayo(){
+  const D = ensDatos, cfg = D.config, modos = cfg.modos, col = Object.fromEntries(D.columnas.map((n, i) => [n, i]));
+  const nomPunto = i => (cfg.nombres?.[i] || `punto ${i + 1}`);
+  $('gTit').innerHTML = `Ensayo ${D.fecha}` + (D.simulado ? '<span class="sim">DATOS SIMULADOS (no son del brazo real)</span>' : '') + (D.interrumpido ? '<span class="sim">interrumpido</span>' : '');
+  $('gSub').textContent = `${cfg.nombre_mov || 'movimiento'} · ${cfg.puntos.length} puntos × ${cfg.reps} repeticiones · tolerancia ±${cfg.tol_mm} mm / ±${cfg.tol_deg}° · ensayos/${D.nombre || ''}`;
+  $('gNotaRes').textContent = 'Posición medida con los encoders de base y hombro (el codo es un servo sin realimentación: se usa el ángulo mandado; la holgura de la brida del hombro no la ve el encoder).';
+  // --- resumen
+  const S = m => D.stats[m]?.total; const filas = [
+    ['Llegadas', s => s.n, ''], ['Llega al MISMO punto (± tol. del centro)', s => s.pct_mismo.toFixed(0) + ' %', 'pct_mismo'],
+    ['Llega al punto MANDADO (± tol.)', s => s.pct_llega.toFixed(0) + ' %', ''], ['Dentro de ±tol. en grados (base y hombro)', s => s.pct_art.toFixed(0) + ' %', ''],
+    ['Repetibilidad RP (mm, ISO 9283)', s => s.rp_mm.toFixed(2), ''], ['Exactitud AP (mm, ISO 9283)', s => s.exactitud_mm.toFixed(2), ''],
+    ['Error medio base / hombro (°)', s => `${s.err_b.toFixed(2)} / ${s.err_h.toFixed(2)}`, ''], ['Desviación base / hombro (°)', s => `${s.sd_b.toFixed(2)} / ${s.sd_h.toFixed(2)}`, ''],
+    ['Tiempo medio de llegada (s)', s => s.tiempo.toFixed(2), ''], ['No llegaron (tiempo agotado)', s => s.sin_llegar, '']];
+  $('gRes').innerHTML = `<tr><th></th>${modos.map(m => `<th><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${CM[m]};margin-right:5px"></i>${NM[m]}</th>`).join('')}</tr>` +
+    filas.map(([t, f, k]) => `<tr><td>${k ? '<b>' + t + '</b>' : t}</td>${modos.map(m => `<td>${S(m) ? (k ? '<b>' + f(S(m)) + '</b>' : f(S(m))) : '—'}</td>`).join('')}</tr>`).join('');
+  // --- curvas de una repetición (la segunda si hay, la primera si no)
+  const rep = cfg.reps > 1 ? 1 : 0;
+  for (const [id, k, kobj, lg, nom] of [['cB', 'angB', 'objB', 'lgB', 'base'], ['cH', 'angH', 'objH', 'lgH', 'hombro']]) {
+    const L = lienzo(id), ser = {};
+    for (const m of modos) {
+      const f = D.serie.filter(r => r[col.modo] === m && r[col.rep] === rep);
+      if (!f.length) continue;
+      const t0 = f[0][col.t]; ser[m] = f.map(r => [r[col.t] - t0, r[col[k]], r[col[kobj]]]);
+    }
+    const todas = Object.values(ser).flat();
+    if (!todas.length) { L.c.fillStyle = TINTA2; L.c.fillText('sin datos', 20, 20); continue; }
+    const xmax = Math.max(...todas.map(p => p[0])), ys = todas.flatMap(p => [p[1], p[2]]);
+    let y0 = Math.min(...ys), y1 = Math.max(...ys); const pad = (y1 - y0) * 0.08 + 0.5; y0 -= pad; y1 += pad;
+    const dib = hover => {
+      const L2 = lienzo(id), {X, Y, m: mg} = marco(L2, [0, xmax], [y0, y1], marcas(0, xmax, 6), marcas(y0, y1, 5), 'tiempo (s)', 'grados'), c = L2.c;
+      c.save(); c.beginPath(); c.rect(mg.l, mg.t, L2.w - mg.l - mg.r, L2.h - mg.t - mg.b); c.clip();
+      for (const m of modos) if (ser[m]) {
+        c.strokeStyle = CM[m]; c.lineJoin = 'round';
+        c.lineWidth = 1; c.setLineDash([4, 3]); c.globalAlpha = .8; c.beginPath(); ser[m].forEach((p, i) => i ? c.lineTo(X(p[0]), Y(p[2])) : c.moveTo(X(p[0]), Y(p[2]))); c.stroke();
+        c.lineWidth = 2; c.setLineDash([]); c.globalAlpha = 1; c.beginPath(); ser[m].forEach((p, i) => i ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1]))); c.stroke();
+      }
+      c.restore();
+      if (hover) {
+        c.strokeStyle = TINTA2; c.lineWidth = 1; c.beginPath(); c.moveTo(X(hover.t), mg.t); c.lineTo(X(hover.t), L2.h - mg.b); c.stroke();
+        for (const m of modos) if (hover.v[m]) { c.fillStyle = CM[m]; c.strokeStyle = '#191919'; c.lineWidth = 2; c.beginPath(); c.arc(X(hover.t), Y(hover.v[m][1]), 4.5, 0, 7); c.fill(); c.stroke(); }
+      }
+      picks[id] = (mx) => {
+        const t = (mx - mg.l) / (L2.w - mg.l - mg.r) * xmax; if (t < 0 || t > xmax) return null;
+        const v = {}; let txt = `t = ${t.toFixed(2)} s (${nom})`;
+        for (const m of modos) if (ser[m]) { const p = ser[m].reduce((a, b) => Math.abs(b[0] - t) < Math.abs(a[0] - t) ? b : a); v[m] = p; txt += `\n${NM[m]}: ${p[1].toFixed(2)}° (objetivo ${p[2].toFixed(2)}°)`; }
+        return {t, v, txt};
+      };
+    };
+    picks[id + '_dibujar'] = dib; dib(null);
+    leyenda(lg, modos.filter(m => ser[m]).flatMap(m => [[CM[m], NM[m]], [CM[m], 'objetivo ' + NM[m], true]]));
+  }
+  // --- dispersión de errores (todas las llegadas)
+  {
+    const ll = D.llegadas.map(l => ({...l, eb: l.b - l.ob, eh: l.h - l.oh}));
+    const lim = Math.max(cfg.tol_deg * 1.6, ...ll.map(l => Math.max(Math.abs(l.eb), Math.abs(l.eh)))) * 1.1;
+    const dib = hover => {
+      const L = lienzo('cS'), {X, Y} = marco(L, [-lim, lim], [-lim, lim], marcas(-lim, lim, 6), marcas(-lim, lim, 6), 'error base (°)', 'error hombro (°)'), c = L.c;
+      c.strokeStyle = TINTA2; c.setLineDash([5, 4]); c.lineWidth = 1; c.strokeRect(X(-cfg.tol_deg), Y(cfg.tol_deg), X(cfg.tol_deg) - X(-cfg.tol_deg), Y(-cfg.tol_deg) - Y(cfg.tol_deg)); c.setLineDash([]);
+      c.strokeStyle = EJE; c.beginPath(); c.moveTo(X(0), Y(-lim)); c.lineTo(X(0), Y(lim)); c.moveTo(X(-lim), Y(0)); c.lineTo(X(lim), Y(0)); c.stroke();
+      c.save(); c.beginPath(); c.rect(X(-lim), Y(lim), X(lim) - X(-lim), Y(-lim) - Y(lim)); c.clip();
+      for (const l of ll) { c.globalAlpha = .85; c.fillStyle = CM[l.modo]; c.strokeStyle = '#191919'; c.lineWidth = 2; c.beginPath(); c.arc(X(l.eb), Y(l.eh), l === hover?.l ? 6.5 : 4.5, 0, 7); c.fill(); c.stroke(); }
+      c.globalAlpha = 1; c.restore();
+      picks.cS = (mx, my) => {
+        let best = null, bd = 12;
+        for (const l of ll) { const d = Math.hypot(X(l.eb) - mx, Y(l.eh) - my); if (d < bd) { bd = d; best = l; } }
+        return best && {l: best, txt: `${NM[best.modo]} · rep. ${best.rep + 1} · ${nomPunto(best.punto)}\nbase ${best.b.toFixed(2)}° (error ${best.eb.toFixed(2)}°)\nhombro ${best.h.toFixed(2)}° (error ${best.eh.toFixed(2)}°)\nllegó en ${best.t.toFixed(2)} s${best.timeout ? ' · NO SE PARÓ' : ''}`};
+      };
+    };
+    picks.cS_dibujar = dib; dib(null);
+    leyenda('lgS', modos.map(m => [CM[m], NM[m]]).concat([[TINTA2, `tolerancia ±${cfg.tol_deg}°`, true]]));
+  }
+  // --- barras por punto
+  {
+    const met = $('gMetrica').value, esPct = met.startsWith('pct'), np = cfg.puntos.length;
+    $('gTitBar').textContent = 'Por punto: ' + $('gMetrica').selectedOptions[0].text.split(' (')[0];
+    const val = (m, i) => D.stats[m]?.puntos[i]?.[met];
+    const vs = modos.flatMap(m => [...Array(np).keys()].map(i => val(m, i) ?? 0));
+    const ymax = esPct ? 100 : Math.max(...vs, 0.001) * 1.15;
+    const dib = hover => {
+      const L = lienzo('cP'), {X, Y, m: mg} = marco(L, [0, np], [0, ymax], [], marcas(0, ymax, 5), '', esPct ? '%' : ($('gMetrica').value === 'tiempo' ? 's' : 'mm')), c = L.c;
+      const anchoG = (L.w - mg.l - mg.r) / np, bw = Math.min(36, (anchoG - 18) / modos.length - 2), barras = [];
+      for (let i = 0; i < np; i++) {
+        const x0 = mg.l + i * anchoG + (anchoG - modos.length * (bw + 2)) / 2;
+        modos.forEach((m, j) => {
+          const v = val(m, i); if (v == null) return;
+          const x = x0 + j * (bw + 2), y = Y(v), y0 = Y(0), r = Math.min(4, bw / 2, y0 - y);
+          c.fillStyle = CM[m]; c.globalAlpha = hover && hover.b.i === i && hover.b.m === m ? 1 : .9;
+          c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.lineTo(x + bw - r, y); c.quadraticCurveTo(x + bw, y, x + bw, y + r); c.lineTo(x + bw, y0); c.fill();
+          barras.push({i, m, v, x, w: bw, y});
+          c.globalAlpha = 1; c.fillStyle = TINTA; c.textAlign = 'center'; c.textBaseline = 'bottom';
+          c.fillText(esPct ? v.toFixed(0) + '%' : v.toFixed(1), x + bw / 2, y - 3);
+        });
+        c.globalAlpha = 1; c.fillStyle = TINTA2; c.textAlign = 'center'; c.textBaseline = 'top';
+        c.fillText(`${i + 1}. ${nomPunto(i)}`.slice(0, Math.floor(anchoG / 6)), mg.l + (i + .5) * anchoG, L.h - mg.b + 5);
+      }
+      picks.cP = (mx, my) => { const b = barras.find(b => mx >= b.x - 2 && mx <= b.x + b.w + 2 && my >= Math.min(b.y, Y(0) - 12) - 4 && my <= Y(0)); return b && {b, txt: `${nomPunto(b.i)} · ${NM[b.m]}\n${esPct ? b.v.toFixed(0) + ' %' : b.v.toFixed(2)}`}; };
+    };
+    picks.cP_dibujar = dib; dib(null);
+    leyenda('lgP', modos.map(m => [CM[m], NM[m]]));
+  }
+  // --- tabla por punto
+  $('gPuntos').innerHTML = `<tr><th>punto</th><th>modo</th><th>al mismo punto</th><th>al mandado</th><th>RP (mm)</th><th>error medio (mm)</th><th>error base / hombro (°)</th><th>tiempo (s)</th></tr>` +
+    [...Array(cfg.puntos.length).keys()].flatMap(i => modos.map(m => { const s = D.stats[m]?.puntos[i]; return s ? `<tr><td>${i + 1}. ${nomPunto(i)}</td><td>${NM[m]}</td><td>${s.pct_mismo.toFixed(0)} %</td><td>${s.pct_llega.toFixed(0)} %</td><td>${s.rp_mm.toFixed(2)}</td><td>${s.error_mm.toFixed(2)}</td><td>${s.err_b.toFixed(2)} / ${s.err_h.toFixed(2)}</td><td>${s.tiempo.toFixed(2)}</td></tr>` : ''; })).join('');
+}
+infoEnsayo();
+
+// ---------- gemelo digital y PID
+const PARC = [['kp','kp'],['ki','ki'],['kd','kd'],['f','f (PWM mín.)'],['zm','zona muerta (°)'],['vel','rampa (°/s)']];
+let parVisto = '';
+function pintarPar(par){
+  const clave = JSON.stringify(par);
+  if (clave === parVisto || document.activeElement?.closest?.('#parTabla')) return;
+  parVisto = clave;
+  if (!par || !par.b) { $('parTabla').innerHTML = '<tr><td class="mut">El ESP32 aún no ha mandado sus parámetros (¿mando_brazo nuevo?)</td></tr>'; return; }
+  $('parTabla').innerHTML = `<tr><th></th><th>base</th><th>hombro</th></tr>` + PARC.map(([c, n]) =>
+    `<tr><td>${n}</td>${['b','h'].map(k => `<td><input type="number" step="any" id="par_${k}_${c}" value="${par[k] ? +par[k][c].toFixed(4) : ''}"></td>`).join('')}</tr>`).join('') +
+    `<tr><td class="mut">CPR · inv</td>${['b','h'].map(k => `<td class="mut">${par[k] ? par[k].cpr + ' · ' + par[k].inv : ''}</td>`).join('')}</tr>`;
+}
+$('parGuardar').onclick = async () => {
+  for (const k of ['b','h']) {
+    const d = {k}; for (const [c] of PARC) { const v = $(`par_${k}_${c}`)?.value; if (v !== undefined && v !== '') d[c] = +v; }
+    const r = await fetch('/par', {method:'POST', body:JSON.stringify(d)}); if (!r.ok) log('! ' + (await r.json()).error);
+  }
+  parVisto = ''; document.activeElement?.blur?.();
+};
+async function infoCfg(){
+  try {
+    const c = await (await fetch('/cfg')).json(), g = c.gemelo || {};
+    const t = ['b','h'].filter(k => g[k]).map(k => `${k === 'b' ? 'base' : 'hombro'}: error ${g[k].err_gemelo?.toFixed(2)}° → con red ${g[k].err_red?.toFixed(2)}° (${g[k].fecha}${g[k].simulado ? ', SIMULADO' : ''})`);
+    $('cfgInfo').innerHTML = `Se guarda todo en el ESP32 y en <b>config_brazo.json</b>` + (c.actualizado ? ` (actualizado ${c.actualizado})` : '') + '.<br>' +
+      (t.length ? 'Gemelo: ' + t.join(' · ') : 'Todavía no hay gemelo: pulsa Sincronizar.');
+  } catch(e) {}
+}
+infoCfg();
+$('sinIr').onclick = async () => {
+  const arts = [...($('sinB').checked ? ['b'] : []), ...($('sinH').checked ? ['h'] : [])];
+  if (!arts.length) return log('! marca base, hombro o las dos');
+  if (!confirmar('El brazo se va a mover solo (base y/o hombro, unos 40° alrededor del centro de su rango) durante unos minutos. ¿Está en su cero, con el codo recto y nada alrededor?')) return;
+  const r = await fetch('/sincro', {method:'POST', body:JSON.stringify({articulaciones:arts, autotune:$('sinAuto').checked, duracion:+$('sinDur').value})});
+  if (!r.ok) log('! ' + (await r.json()).error);
+};
+$('sinParar').onclick = () => fetch('/sincro', {method:'POST', body:JSON.stringify({parar:true})});
+$('sinVer').onclick = () => abrirSincro();
+$('sCerrar').onclick = () => $('sinc').classList.remove('ver');
+let ultimaSin = null, primeraSin = true;
+async function sondearSincro(){
+  try {
+    const e = await (await fetch('/sincro')).json();
+    $('sinEstado').textContent = e.fase ? (e.activo ? `${e.fase} · ${e.pct} %` : e.fase) : '';
+    $('sinBarra').style.width = (e.activo ? e.pct : (e.fase === 'terminado' ? 100 : 0)) + '%';
+    $('sinIr').disabled = e.activo; $('ensIr').disabled = $('ensIr').disabled || e.activo;
+    if (!primeraSin && e.ultimo && e.ultimo !== ultimaSin) { abrirSincro(e.ultimo); infoCfg(); }
+    ultimaSin = e.ultimo; primeraSin = false;
+  } catch(err) {}
+  setTimeout(sondearSincro, 800);
+}
+sondearSincro();
+
+// colores: real = aqua, gemelo = azul, gemelo + red = naranja (antes = discontinuo, después = continuo)
+const CS = {real:'#00a888', gemelo:'#338ced', red:'#e76624', obj:'#9c9c9c'};
+let sinDatos = null;
+async function abrirSincro(nombre){
+  const lista = await (await fetch('/sincros')).json();
+  if (!lista.length) return log('todavía no hay sincronizaciones guardadas');
+  nombre = nombre || lista[0];
+  $('sLista').innerHTML = lista.map(n => `<option ${n === nombre ? 'selected' : ''}>${n}</option>`).join('');
+  $('sLista').onchange = () => abrirSincro($('sLista').value);
+  sinDatos = await (await fetch('/sincros/' + nombre)).json();
+  $('sinc').classList.add('ver');
+  pintarSincro();
+}
+addEventListener('resize', () => $('sinc').classList.contains('ver') && sinDatos && pintarSincro());
+
+function lineas(id, series, xlab, ylab, nota){
+  const todas = series.flatMap(s => s.pts);
+  if (!todas.length) { const L = lienzo(id); L.c.fillStyle = TINTA2; L.c.fillText('sin datos', 20, 20); return; }
+  const x0 = Math.min(...todas.map(p => p[0])), x1 = Math.max(...todas.map(p => p[0]));
+  let y0 = Math.min(...todas.map(p => p[1])), y1 = Math.max(...todas.map(p => p[1])); const pad = (y1 - y0) * 0.08 + 0.3; y0 -= pad; y1 += pad;
+  const dib = hover => {
+    const L = lienzo(id), {X, Y, m: mg} = marco(L, [x0, x1], [y0, y1], marcas(x0, x1, 7), marcas(y0, y1, 5), xlab, ylab), c = L.c;
+    c.save(); c.beginPath(); c.rect(mg.l, mg.t, L.w - mg.l - mg.r, L.h - mg.t - mg.b); c.clip();
+    for (const s of series) {
+      c.strokeStyle = s.col; c.lineWidth = s.fino ? 1 : 2; c.lineJoin = 'round'; c.setLineDash(s.dash ? [5, 4] : []); c.globalAlpha = s.fino ? .8 : 1;
+      c.beginPath(); let antes = null;
+      for (const p of s.pts) { if (antes === null || p[0] < antes) c.moveTo(X(p[0]), Y(p[1])); else c.lineTo(X(p[0]), Y(p[1])); antes = p[0] + (p[2] ? 1e9 : 0); }
+      c.stroke();
+    }
+    c.restore(); c.setLineDash([]); c.globalAlpha = 1;
+    if (hover) {
+      c.strokeStyle = TINTA2; c.lineWidth = 1; c.beginPath(); c.moveTo(X(hover.x), mg.t); c.lineTo(X(hover.x), L.h - mg.b); c.stroke();
+      for (const v of hover.v) if (!v.s.fino) { c.fillStyle = v.s.col; c.strokeStyle = '#191919'; c.lineWidth = 2; c.beginPath(); c.arc(X(v.p[0]), Y(v.p[1]), 4.5, 0, 7); c.fill(); c.stroke(); }
+    }
+    picks[id] = mx => {
+      const x = x0 + (mx - mg.l) / (L.w - mg.l - mg.r) * (x1 - x0); if (x < x0 || x > x1) return null;
+      const v = series.filter(s => s.pts.length).map(s => ({s, p: s.pts.reduce((a, b) => Math.abs(b[0] - x) < Math.abs(a[0] - x) ? b : a)}));
+      return {x, v, txt: `${xlab.split(' ')[0]} = ${x.toFixed(2)}` + v.map(({s, p}) => `\n${s.nombre}: ${p[1].toFixed(2)}`).join('')};
+    };
+  };
+  picks[id + '_dibujar'] = dib; dib(null); conTooltip(id);
+}
+
+function pintarSincro(){
+  const D = sinDatos, N = {b:'Base', h:'Hombro'};
+  $('sTit').innerHTML = `Sincronización del gemelo ${D.fecha}` + (D.simulado ? '<span class="sim">DATOS SIMULADOS (no son del brazo real)</span>' : '') +
+    (D.interrumpido ? '<span class="sim">interrumpida</span>' : '') + (D.error ? `<span class="sim">error: ${D.error}</span>` : '');
+  $('sSub').textContent = `sincronizaciones/${D.nombre || ''}.json · gemelo y ganancias guardados en config_brazo.json` + (D.autotune ? '' : ' · sin autotune');
+  const media = (xs, c) => { const v = (xs || []).map(x => x?.[c]).filter(x => x != null); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length) : null; };
+  const f2 = v => v == null ? '—' : v.toFixed(2);
+  let html = '';
+  for (const k of Object.keys(D.ejes)) {
+    const r = D.ejes[k], M = r.modelo;
+    const cambio = c => r.g_antes[c] !== r.g_despues[c];
+    html += `<h5>${N[k]}${r.revertido ? ' <span class="sim">el PID nuevo iba peor en el brazo: se han dejado las ganancias de antes</span>' : ''}</h5><div class="rejilla">
+     <div class="tarjeta"><h4>Gemelo identificado</h4><div class="nota">modelo físico (°/s², PWM) con ${r.muestras} muestras; error al simular 1 s desde el estado medido, con datos que no se usaron para ajustar</div>
+      <table class="res"><tr><th>K</th><th>b</th><th>c</th><th>u0</th><th>bf</th><th>g1</th><th>g2</th></tr><tr>${['K','b','c','u0','bf','g1','g2'].map(n => `<td>${(+M[n]).toFixed(2)}</td>`).join('')}</tr></table>
+      <table class="res" style="margin-top:8px"><tr><th></th><th>gemelo</th><th>gemelo + red</th></tr>
+       <tr><td>error en lazo abierto (° RMS)</td><td>${f2(r.err_gemelo)}</td><td><b>${f2(r.err_red)}</b>${r.red_descartada ? ' (red descartada: no mejoraba)' : ''}</td></tr>
+       <tr><td>error repitiendo los pasos con PID (° RMS)</td><td>${f2(r.rms_lazo_gemelo)}</td><td><b>${f2(r.rms_lazo_red)}</b></td></tr></table></div>
+     <div class="tarjeta"><h4>PID: antes y después del autotune</h4><div class="nota">pasos de ${r.autotune ? r.autotune.salto.toFixed(0) : '?'}° alrededor del centro del rango · media de los 3 pasos · llegar = quedarse a menos de 1°</div>
+      <table class="res"><tr><th></th><th>kp</th><th>ki</th><th>kd</th><th>f</th></tr>
+       <tr><td>antes</td>${['kp','ki','kd','f'].map(c => `<td>${(+r.g_antes[c]).toFixed(3)}</td>`).join('')}</tr>
+       <tr><td>${r.revertido ? 'propuesto (no se usa)' : 'después'}</td>${['kp','ki','kd','f'].map(c => `<td>${cambio(c) ? '<b>' : ''}${(+r.g_despues[c]).toFixed(3)}${cambio(c) ? '</b>' : ''}</td>`).join('')}</tr></table>
+      <table class="res" style="margin-top:8px"><tr><th></th><th>sobrepaso (°)</th><th>tiempo en llegar (s)</th><th>error final (°)</th></tr>
+       <tr><td><i style="display:inline-block;width:14px;border-top:2px dashed ${CS.real};margin-right:5px;vertical-align:middle"></i>brazo real, PID antes</td><td>${f2(media(r.met_antes,'sobrepaso'))}</td><td>${f2(media(r.met_antes,'t_est'))}</td><td>${f2(media(r.met_antes,'error_final'))}</td></tr>
+       <tr><td><i style="display:inline-block;width:14px;height:3px;background:${CS.real};margin-right:5px;vertical-align:middle"></i>brazo real, PID después</td><td><b>${f2(media(r.met_despues,'sobrepaso'))}</b></td><td><b>${f2(media(r.met_despues,'t_est'))}</b></td><td><b>${f2(media(r.met_despues,'error_final'))}</b></td></tr>
+       <tr><td><i style="display:inline-block;width:14px;height:3px;background:${CS.gemelo};margin-right:5px;vertical-align:middle"></i>gemelo, PID después</td><td>${f2(media(r.met_gemelo,'sobrepaso'))}</td><td>${f2(media(r.met_gemelo,'t_est'))}</td><td>${f2(media(r.met_gemelo,'error_final'))}</td></tr>
+       <tr><td><i style="display:inline-block;width:14px;height:3px;background:${CS.red};margin-right:5px;vertical-align:middle"></i>gemelo + red, PID después</td><td>${f2(media(r.met_red,'sobrepaso'))}</td><td>${f2(media(r.met_red,'t_est'))}</td><td>${f2(media(r.met_red,'error_final'))}</td></tr></table>
+      <div class="nota" style="margin-top:6px">coste en el brazo real (menos es mejor): antes ${f2(r.coste_real_antes)} → después ${f2(r.coste_real_despues)}${r.autotune ? ` · en el gemelo: ${f2(r.autotune.coste_antes)} → ${f2(r.autotune.coste_despues)}` : ''}</div></div>
+     <div class="tarjeta" style="grid-column:1/-1"><h4>Pasos con el PID ${r.revertido ? 'propuesto' : 'nuevo'}: brazo real, gemelo y gemelo + red</h4><div class="nota">grados frente a segundos · los tres pasos seguidos · el gemelo arranca cada paso desde donde estaba el real · fino gris = objetivo (rampa)</div><div class="leyendaG" id="lg_p_${k}"></div><canvas id="cp_${k}" height="280"></canvas></div>
+     <div class="tarjeta"><h4>Lazo abierto: brazo real, gemelo y gemelo + red</h4><div class="nota">grados frente a segundos, con datos que el gemelo no vio · cada segundo el gemelo vuelve a arrancar desde el estado medido</div><div class="leyendaG" id="lg_a_${k}"></div><canvas id="ca_${k}" height="260"></canvas></div>
+     <div class="tarjeta"><h4>Brazo real: PID antes y después</h4><div class="nota">grados frente a segundos · los tres pasos seguidos</div><div class="leyendaG" id="lg_r_${k}"></div><canvas id="cr_${k}" height="260"></canvas></div>
+    </div>`;
+  }
+  $('sCuerpo').innerHTML = html;
+  const seguidos = (tramos, clave) => { const pts = []; let off = 0; for (const tr of tramos || []) { const v = tr[clave]; if (!v) continue; tr.t.forEach((t, i) => pts.push([off + t, v[i], i === tr.t.length - 1])); off += tr.t[tr.t.length - 1] + 0.01; } return pts; };
+  for (const k of Object.keys(D.ejes)) {
+    const r = D.ejes[k], pd = r.pasos_despues;
+    const s1 = [{nombre:'objetivo', col:CS.obj, fino:true, pts:seguidos(pd, 'obj')}, {nombre:'brazo real', col:CS.real, pts:seguidos(pd, 'real')},
+                {nombre:'gemelo', col:CS.gemelo, pts:seguidos(pd, 'gemelo')}, {nombre:'gemelo + red', col:CS.red, pts:seguidos(pd, 'red')}];
+    lineas('cp_' + k, s1, 'tiempo (s)', 'grados');
+    const nRed = r.red_descartada ? 'gemelo + red (= gemelo: red descartada)' : 'gemelo + red';
+    leyenda('lg_p_' + k, [[CS.real, 'brazo real'], [CS.gemelo, 'gemelo'], [CS.red, nRed], [CS.obj, 'objetivo', true]]);
+    const a = r.abierto;
+    const s2 = a ? [{nombre:'brazo real', col:CS.real, pts:a.t.map((t, i) => [t, a.real[i], i % 100 === 99])}, {nombre:'gemelo', col:CS.gemelo, pts:a.t.map((t, i) => [t, a.gemelo[i], i % 100 === 99])},
+                    {nombre:'gemelo + red', col:CS.red, pts:a.t.map((t, i) => [t, a.red[i], i % 100 === 99])}] : [];
+    lineas('ca_' + k, s2, 'tiempo (s)', 'grados');
+    leyenda('lg_a_' + k, [[CS.real, 'brazo real'], [CS.gemelo, 'gemelo'], [CS.red, nRed]]);
+    const s3 = [{nombre:'PID antes', col:CS.real, dash:true, pts:seguidos(r.pasos_antes, 'real')}, {nombre:'PID después', col:CS.real, pts:seguidos(pd, 'real')}];
+    lineas('cr_' + k, s3, 'tiempo (s)', 'grados');
+    leyenda('lg_r_' + k, [[CS.real, 'PID antes', true], [CS.real, r.revertido ? 'PID propuesto' : 'PID después']]);
+  }
+}
+
+// ---------- estado (unas 15 veces por segundo) y render
+let qReal = {b:0, h:0, c:0, m:0, pz:0}, primera = true;
+const chip = (id, on, txt) => { $(id).classList.toggle('on', on); if (txt) $(id).textContent = txt; };
+async function sondear(){
+  try {
+    const e = await (await fetch('/estado')).json();
+    const vivo = e.conectado && e.edad !== null && e.edad < 1;
+    $('dot').style.background = vivo ? 'var(--ok)' : (e.conectado ? 'var(--warn)' : 'var(--bad)');
+    $('modo').textContent = e.modo + (e.conectado && !vivo ? ' · sin datos (¿firmware mando_brazo cargado?)' : '');
+    est = e; qReal = e.real;
+    chip('chMando', e.mando, e.mando ? 'mando conectado' : 'sin mando');
+    chip('chPid', e.pid || e.pid_b, `PID base ${e.pid_b ? 'on' : 'OFF'} · hombro ${e.pid ? 'on' : 'OFF'}`);
+    chip('chB', e.base_activa, e.base_activa ? 'base activa' : 'base suelta');
+    chip('chH', e.hombro_activo, e.hombro_activo ? 'hombro sujeto' : 'hombro suelto');
+    $('chTray').hidden = !e.trayectoria; $('chTray').textContent = `trayectoria: ${e.trayectoria} pasos`;
+    actualizarRangos(e.lims); pintarPar(e.par);
+    for (const k of ORD) {
+      $('ra_'+k).textContent = e.real[k].toFixed(1);
+      ui[k].r.textContent = e.real[k].toFixed(1); ui[k].o.textContent = e.objetivo[k].toFixed(1);
+      const quieto = document.activeElement !== ui[k].n && document.activeElement !== ui[k].s && performance.now() - ui[k].t > 800;
+      if (primera || quieto) { ui[k].s.value = e.objetivo[k]; ui[k].n.value = e.objetivo[k]; }
+    }
+    if (primera) { ponerP(directa(e.objetivo)); primera = false; }
+    pose(obj, e.objetivo);
+    const pr = directa(e.real); marcaReal.position.copy(a3(pr));
+    for (const l of e.log) log(l);
+  } catch(err) { $('dot').style.background = 'var(--bad)'; $('modo').textContent = 'dashboard.py no responde'; }
+  setTimeout(sondear, 60);
+}
+elegir('b');
+sondear();
+const qVis = {b:0, h:0, c:0, m:0, pz:0};
+(function anim(){
+  for (const k of ORD) qVis[k] += (qReal[k] - qVis[k]) * 0.35;   // suaviza entre lecturas
+  pose(real, qVis);
+  ren.render(esc, cam); requestAnimationFrame(anim);
+})();
+</script>
+</body></html>

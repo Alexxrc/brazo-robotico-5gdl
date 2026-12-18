@@ -1,0 +1,13 @@
+{
+  "motor": "M1 base",
+  "cpr": 11880,
+  "parametros": {
+    "K": 12.2065,
+    "b": 17.7114,
+    "c": 31.5622,
+    "u0": 3.2235,
+    "bf": 4.2881
+  },
+  "error_ajuste_grados": 0.3765140949066842,
+  "error_validacion_grados": 0.34447060703466403
+}

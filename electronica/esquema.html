@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esquema brazo 5 GDL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plano de taller, claro y sin adornos, para montar con la placa delante.
+   IDEA: una hoja de esquema eléctrico con cajetín, como la que se pega en la tapa de la caja.
+   PICTURE: el esquema completo en SVG con tres zonas (potencia, control, actuadores) y cables con su color real.
+   COLOUR and TYPE: papel blanco roto, tinta grafito; colores de cable como única señal. Barlow + Plex Mono para pines.
+   LAYOUT: título y estado arriba, esquema a todo ancho, luego tablas: pines, cables del motor, recableado, supuestos. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f1,#15181b);--ink:light-dark(#1d2124,#e6e8ea);--mut:light-dark(#5d656c,#9ea6ad);--line:light-dark(#d6d4cb,#2c3237);--box:light-dark(#ffffff,#1d2226);
+--v12:#d62828;--v5:#ee8a00;--v33:light-dark(#b88a00,#e9c03a);--gnd:light-dark(#111,#c9ced3);--pwm:light-dark(#1d64c4,#5ea2ff);--enc:light-dark(#23853f,#55c776);--mot:light-dark(#8a3fb0,#c08ae0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,4.4vw,46px)/1.05 Barlow,sans-serif;margin:0 0 10px;text-wrap:balance}
+h2{font:700 24px/1.2 Barlow,sans-serif;margin:40px 0 10px}
+p{max-width:70ch}.mut{color:var(--mut)}
+code,.pin{font:500 14px "IBM Plex Mono",monospace}
+.sheet{border:1.5px solid var(--ink);background:var(--box);border-radius:4px;overflow:hidden}
+.sheet svg{display:block;width:100%;height:auto}
+.cart{display:flex;flex-wrap:wrap;border-top:1.5px solid var(--ink);font-size:14px}
+.cart div{padding:8px 14px;border-right:1px solid var(--line)}.cart b{display:block;font-size:12px;color:var(--mut);font-weight:600}
+.leg{display:flex;flex-wrap:wrap;gap:8px 20px;margin:14px 0 0;padding:0;list-style:none;font-size:15px}
+.leg li{display:flex;align-items:center;gap:8px}.leg i{width:30px;height:5px;border-radius:3px;display:inline-block}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--box)}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:13px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px;border:1px solid var(--line)}
+.warn{border-left:4px solid var(--v12);padding:10px 14px;background:light-dark(#fff0ee,#2a1a1a);margin:16px 0;max-width:80ch}
+ol li{margin:6px 0;max-width:75ch}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<div class="band">
+<h1>Esquema de conexiones del brazo de 5 GDL</h1>
+<p class="mut">Versión 4 (7 dic 2026): 2 motores DC (base M1 y hombro M2) con un solo TB6612FNG, y 3 servos (codo S3, muñeca S4, pinza S5). Firmware: codigo/brazo_2dc_3servos. Prueba de motores: codigo/test_2motores; prueba de servos: codigo/test_servo.</p>
+
+<h2 id="cableado">Cableado de M1, pin a pin (montaje actual)</h2>
+<p class="mut">Cada línea es un cable. Izquierda: ESP32. Centro: driver. Derecha: motor. Abajo: las filas de la protoboard y los conectores de palanca. Un punto sobre una barra de abajo quiere decir que el cable va a esa fila.</p>
+<div class="sheet"><svg viewBox="0 0 1100 790" role="img" aria-label="Cableado pin a pin: siete cables de señal de la ESP32 al driver, dos cables del driver al motor, encoder del motor a D34 y D35, y alimentaciones a las filas de 12 V, 5 V, 3,3 V y GND." font-family="Barlow, sans-serif" fill="currentColor">
+<style>.lb{paint-order:stroke;stroke:var(--box);stroke-width:5px}</style>
+<polyline points="40,640 1080,640" fill="none" stroke="var(--v12)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="44" y="631" font-size="13" font-weight="700" fill="var(--v12)" class="lb">+12 V · conector de palanca rojo (después del interruptor)</text>
+<polyline points="40,682 1080,682" fill="none" stroke="var(--v5)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="44" y="673" font-size="13" font-weight="700" fill="var(--v5)" class="lb">+5 V · fila roja de arriba (sale del UBEC)</text>
+<polyline points="40,724 1080,724" fill="none" stroke="var(--v33)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="44" y="715" font-size="13" font-weight="700" fill="var(--v33)" class="lb">+3,3 V · fila roja de abajo (sale del pin 3V3 de la ESP32)</text>
+<polyline points="40,766 1080,766" fill="none" stroke="var(--gnd)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="44" y="757" font-size="13" font-weight="700" fill="var(--gnd)" class="lb">GND · filas azules + conector de palanca negro (todo unido)</text>
+<rect x="40" y="30" width="210" height="580" rx="6" fill="#1b1f24" stroke="#000" stroke-width="1.8"/>
+<text x="145.0" y="56" text-anchor="middle" font-weight="700" font-size="17" fill="#fff">ESP32</text>
+<text x="145.0" y="74" text-anchor="middle" font-size="12.5" fill="#fff" opacity=".8">fuera de la protoboard</text>
+<rect x="500" y="30" width="200" height="310" rx="6" fill="#c8202a" stroke="#7a0f14" stroke-width="1.8"/>
+<text x="600.0" y="56" text-anchor="middle" font-weight="700" font-size="17" fill="#fff">TB6612 #1</text>
+<text x="600.0" y="74" text-anchor="middle" font-size="12.5" fill="#fff" opacity=".8">pinchado en la protoboard</text>
+<rect x="880" y="30" width="200" height="420" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.8"/>
+<text x="980.0" y="56" text-anchor="middle" font-weight="700" font-size="17" fill="currentColor">Motor M1 · base</text>
+<text x="980.0" y="74" text-anchor="middle" font-size="12.5" fill="currentColor" opacity=".8">cable de 6 colores</text>
+<polyline points="250,100 500,100" fill="none" stroke="var(--pwm)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="250" cy="100" r="5" fill="#d9b44a"/>
+<text x="240" y="105" text-anchor="end" font-size="14" font-weight="600" class="pn" fill="#fff">D25</text>
+<circle cx="500" cy="100" r="5" fill="#ffd27a"/>
+<text x="510" y="105" font-size="14" font-weight="600" class="pn" fill="#fff">PWMA</text>
+<text x="375.0" y="93" text-anchor="middle" font-size="12.5" fill="var(--pwm)" class="lb" font-weight="600">velocidad M1</text>
+<polyline points="250,138 500,138" fill="none" stroke="var(--pwm)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="250" cy="138" r="5" fill="#d9b44a"/>
+<text x="240" y="143" text-anchor="end" font-size="14" font-weight="600" class="pn" fill="#fff">D26</text>
+<circle cx="500" cy="138" r="5" fill="#ffd27a"/>
+<text x="510" y="143" font-size="14" font-weight="600" class="pn" fill="#fff">AIN1</text>
+<text x="375.0" y="131" text-anchor="middle" font-size="12.5" fill="var(--pwm)" class="lb" font-weight="600">sentido M1</text>
+<polyline points="250,176 500,176" fill="none" stroke="var(--pwm)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="250" cy="176" r="5" fill="#d9b44a"/>
+<text x="240" y="181" text-anchor="end" font-size="14" font-weight="600" class="pn" fill="#fff">D27</text>
+<circle cx="500" cy="176" r="5" fill="#ffd27a"/>
+<text x="510" y="181" font-size="14" font-weight="600" class="pn" fill="#fff">AIN2</text>
+<text x="375.0" y="169" text-anchor="middle" font-size="12.5" fill="var(--pwm)" class="lb" font-weight="600">sentido M1</text>
+<polyline points="250,214 500,214" fill="none" stroke="#8a8f94" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="250" cy="214" r="5" fill="#d9b44a"/>
+<text x="240" y="219" text-anchor="end" font-size="14" font-weight="600" class="pn" fill="#fff">D19</text>
+<circle cx="500" cy="214" r="5" fill="#ffd27a"/>
+<text x="510" y="219" font-size="14" font-weight="600" class="pn" fill="#fff">STBY</text>
+<text x="375.0" y="207" text-anchor="middle" font-size="12.5" fill="#8a8f94" class="lb" font-weight="600">activar driver</text>
+<polyline points="250,252 500,252" fill="none" stroke="#0f9b9b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="250" cy="252" r="5" fill="#d9b44a"/>
+<text x="240" y="257" text-anchor="end" font-size="14" font-weight="600" class="pn" fill="#fff">D14</text>
+<circle cx="500" cy="252" r="5" fill="#ffd27a"/>
+<text x="510" y="257" font-size="14" font-weight="600" class="pn" fill="#fff">PWMB</text>
+<text x="375.0" y="245" text-anchor="middle" font-size="12.5" fill="#0f9b9b" class="lb" font-weight="600">velocidad M2</text>
+<polyline points="250,290 500,290" fill="none" stroke="#0f9b9b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="250" cy="290" r="5" fill="#d9b44a"/>
+<text x="240" y="295" text-anchor="end" font-size="14" font-weight="600" class="pn" fill="#fff">D13</text>
+<circle cx="500" cy="290" r="5" fill="#ffd27a"/>
+<text x="510" y="295" font-size="14" font-weight="600" class="pn" fill="#fff">BIN1</text>
+<text x="375.0" y="283" text-anchor="middle" font-size="12.5" fill="#0f9b9b" class="lb" font-weight="600">sentido M2</text>
+<polyline points="250,328 500,328" fill="none" stroke="#0f9b9b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="250" cy="328" r="5" fill="#d9b44a"/>
+<text x="240" y="333" text-anchor="end" font-size="14" font-weight="600" class="pn" fill="#fff">D4</text>
+<circle cx="500" cy="328" r="5" fill="#ffd27a"/>
+<text x="510" y="333" font-size="14" font-weight="600" class="pn" fill="#fff">BIN2</text>
+<text x="375.0" y="321" text-anchor="middle" font-size="12.5" fill="#0f9b9b" class="lb" font-weight="600">sentido M2</text>
+<text x="375.0" y="349" text-anchor="middle" font-size="12" fill="var(--mut)">hembra-hembra, directos ESP32 → pines de arriba del driver</text>
+<polyline points="700,110 880,110" fill="none" stroke="var(--mot)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="700" cy="110" r="5" fill="#ffd27a"/>
+<text x="690" y="115" text-anchor="end" font-size="14" font-weight="600" class="pn" fill="#fff">AO1</text>
+<circle cx="880" cy="110" r="5" fill="var(--mot)"/>
+<text x="890" y="115" font-size="14" font-weight="600" class="pn" fill="currentColor">rojo · M1</text>
+<polyline points="700,150 880,150" fill="none" stroke="var(--mot)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="700" cy="150" r="5" fill="#ffd27a"/>
+<text x="690" y="155" text-anchor="end" font-size="14" font-weight="600" class="pn" fill="#fff">AO2</text>
+<circle cx="880" cy="150" r="5" fill="var(--mot)"/>
+<text x="890" y="155" font-size="14" font-weight="600" class="pn" fill="currentColor">blanco · M2</text>
+<text x="790.0" y="103" text-anchor="middle" font-size="12.5" fill="var(--mot)" class="lb" font-weight="600">potencia al motor</text>
+<polyline points="700,210 770,210" fill="none" stroke="#0f9b9b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5"/>
+<circle cx="700" cy="210" r="5" fill="#ffd27a"/>
+<text x="690" y="215" text-anchor="end" font-size="14" font-weight="600" class="pn" fill="#fff">BO1</text>
+<polyline points="700,250 770,250" fill="none" stroke="#0f9b9b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="6 5"/>
+<circle cx="700" cy="250" r="5" fill="#ffd27a"/>
+<text x="690" y="255" text-anchor="end" font-size="14" font-weight="600" class="pn" fill="#fff">BO2</text>
+<text x="776" y="234" font-size="12.5" fill="#0f9b9b" font-weight="600">→ M2 hombro</text><text x="776" y="250" font-size="12" fill="var(--mut)">(mismo cableado)</text>
+<polyline points="580,340 580,724" fill="none" stroke="var(--v33)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="580" cy="340" r="5" fill="#ffd27a"/>
+<text x="580" y="328" text-anchor="middle" font-size="13" font-weight="600" class="pn" fill="#fff">VCC</text>
+<circle cx="580" cy="724" r="6" fill="var(--v33)"/>
+<polyline points="618,340 618,766" fill="none" stroke="var(--gnd)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="618" cy="340" r="5" fill="#ffd27a"/>
+<text x="618" y="328" text-anchor="middle" font-size="13" font-weight="600" class="pn" fill="#fff">GND</text>
+<circle cx="618" cy="766" r="6" fill="var(--gnd)"/>
+<polyline points="652,340 652,640" fill="none" stroke="var(--v12)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="652" cy="340" r="5" fill="#ffd27a"/>
+<text x="652" y="328" text-anchor="middle" font-size="13" font-weight="600" class="pn" fill="#fff">VM</text>
+<circle cx="652" cy="640" r="6" fill="var(--v12)"/>
+<polyline points="685,340 685,766" fill="none" stroke="var(--gnd)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="685" cy="340" r="5" fill="#ffd27a"/>
+<text x="685" y="328" text-anchor="middle" font-size="13" font-weight="600" class="pn" fill="#fff">GND</text>
+<circle cx="685" cy="766" r="6" fill="var(--gnd)"/>
+<text x="652" y="470" text-anchor="middle" font-size="12.5" fill="var(--v12)" class="lb" font-weight="600">cable gordo</text>
+<circle cx="880" cy="290" r="5" fill="var(--gnd)"/>
+<text x="890" y="295" font-size="14" font-weight="600" class="pn" fill="currentColor">negro · GND</text>
+<circle cx="880" cy="330" r="5" fill="var(--v33)"/>
+<text x="890" y="335" font-size="14" font-weight="600" class="pn" fill="currentColor">azul · VCC</text>
+<circle cx="880" cy="372" r="5" fill="var(--enc)"/>
+<text x="890" y="377" font-size="14" font-weight="600" class="pn" fill="currentColor">amarillo · A</text>
+<circle cx="880" cy="412" r="5" fill="var(--enc)"/>
+<text x="890" y="417" font-size="14" font-weight="600" class="pn" fill="currentColor">verde · B</text>
+<polyline points="880,290 840,290 840,766" fill="none" stroke="var(--gnd)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="840" cy="766" r="6" fill="var(--gnd)"/>
+<polyline points="880,330 815,330 815,724" fill="none" stroke="var(--v33)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="815" cy="724" r="6" fill="var(--v33)"/>
+<polyline points="880,372 250,372" fill="none" stroke="var(--enc)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="250" cy="372" r="5" fill="#d9b44a"/>
+<text x="240" y="377" text-anchor="end" font-size="14" font-weight="600" class="pn" fill="#fff">D34</text>
+<polyline points="880,412 250,412" fill="none" stroke="var(--enc)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="250" cy="412" r="5" fill="#d9b44a"/>
+<text x="240" y="417" text-anchor="end" font-size="14" font-weight="600" class="pn" fill="#fff">D35</text>
+<text x="380" y="365" text-anchor="middle" font-size="12.5" fill="var(--enc)" class="lb" font-weight="600">encoder A</text>
+<text x="380" y="405" text-anchor="middle" font-size="12.5" fill="var(--enc)" class="lb" font-weight="600">encoder B</text>
+<polyline points="250,470 290,470 290,682" fill="none" stroke="var(--v5)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="250" cy="470" r="5" fill="#d9b44a"/>
+<text x="240" y="475" text-anchor="end" font-size="14" font-weight="600" class="pn" fill="#fff">VIN</text>
+<circle cx="290" cy="682" r="6" fill="var(--v5)"/>
+<polyline points="250,508 315,508 315,766" fill="none" stroke="var(--gnd)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="250" cy="508" r="5" fill="#d9b44a"/>
+<text x="240" y="513" text-anchor="end" font-size="14" font-weight="600" class="pn" fill="#fff">GND</text>
+<circle cx="315" cy="766" r="6" fill="var(--gnd)"/>
+<polyline points="250,546 340,546 340,724" fill="none" stroke="var(--v33)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="250" cy="546" r="5" fill="#d9b44a"/>
+<text x="240" y="551" text-anchor="end" font-size="14" font-weight="600" class="pn" fill="#fff">3V3</text>
+<circle cx="340" cy="724" r="6" fill="var(--v33)"/>
+<polyline points="250,584 365,584 365,766" fill="none" stroke="var(--gnd)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="250" cy="584" r="5" fill="#d9b44a"/>
+<text x="240" y="589" text-anchor="end" font-size="14" font-weight="600" class="pn" fill="#fff">GND</text>
+<circle cx="365" cy="766" r="6" fill="var(--gnd)"/>
+<rect x="960" y="648" width="100" height="26" rx="4" fill="var(--box)" stroke="currentColor"/><text x="1010" y="666" text-anchor="middle" font-size="13" font-weight="700">UBEC</text>
+<polyline points="1010,640 1010,648" fill="none" stroke="var(--v12)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1010,674 1010,682" fill="none" stroke="var(--v5)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg></div>
+
+<h2 id="cableado-m2">Cableado de M2 (hombro), pin a pin</h2>
+<p class="mut">Mismo formato que M1. M2 usa el canal B del mismo TB6612, así que comparte con M1 el driver, VM, VCC, GND y STBY (D19). Encoder en D36 y D39, que son solo entrada y no tienen pull-up: el encoder del motor ya los da.</p>
+<div class="sheet scroll"><svg viewBox="0 0 1300 494" role="img" aria-label="Cableado pin a pin del motor M2 (hombro): tres señales y STBY de la ESP32 al TB6612 número 1 canal B, salidas BO1 y BO2 al motor, encoder a D36 y D39." font-family="Barlow, sans-serif" fill="currentColor">
+<style>.lb{paint-order:stroke;stroke:var(--box);stroke-width:5px}</style>
+<rect x="110" y="40" width="210" height="424" rx="6" fill="#1b1f24" stroke="#000" stroke-width="1.8"/>
+<rect x="560" y="40" width="200" height="254" rx="6" fill="#c8202a" stroke="#7a0f14" stroke-width="1.8"/>
+<text x="660.0" y="66" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">TB6612 #1</text>
+<text x="660.0" y="84" text-anchor="middle" font-size="12.5" fill="#fff" opacity=".8">pinchado en la protoboard</text>
+<polyline points="320,120 560,120" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,120 560,120" fill="none" stroke="#0f9b9b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="120" r="5" fill="#d9b44a"/>
+<text x="310" y="125" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D14</text>
+<text x="415" y="113" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f9b9b" class="lb">velocidad M2</text>
+<circle cx="560" cy="120" r="5" fill="#ffd27a"/>
+<text x="570" y="125" text-anchor="start" font-size="14" font-weight="600" fill="#fff">PWMB</text>
+<polyline points="320,156 560,156" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,156 560,156" fill="none" stroke="#0f9b9b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="156" r="5" fill="#d9b44a"/>
+<text x="310" y="161" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D13</text>
+<text x="415" y="149" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f9b9b" class="lb">sentido M2</text>
+<circle cx="560" cy="156" r="5" fill="#ffd27a"/>
+<text x="570" y="161" text-anchor="start" font-size="14" font-weight="600" fill="#fff">BIN1</text>
+<polyline points="320,192 560,192" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,192 560,192" fill="none" stroke="#0f9b9b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="192" r="5" fill="#d9b44a"/>
+<text x="310" y="197" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D4</text>
+<text x="415" y="185" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f9b9b" class="lb">sentido M2</text>
+<circle cx="560" cy="192" r="5" fill="#ffd27a"/>
+<text x="570" y="197" text-anchor="start" font-size="14" font-weight="600" fill="#fff">BIN2</text>
+<polyline points="320,228 560,228" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,228 560,228" fill="none" stroke="#8a8f94" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="228" r="5" fill="#d9b44a"/>
+<text x="310" y="233" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D19</text>
+<text x="415" y="221" text-anchor="middle" font-size="12.5" font-weight="600" fill="#8a8f94" class="lb">activar driver</text>
+<circle cx="560" cy="228" r="5" fill="#ffd27a"/>
+<text x="570" y="233" text-anchor="start" font-size="14" font-weight="600" fill="#fff">STBY</text>
+<circle cx="590" cy="294" r="5" fill="#ffd27a"/>
+<text x="590" y="284" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">VCC</text>
+<polyline points="590,294 590,320" fill="none" stroke="var(--v33)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="567.0" y="320.0" width="46" height="20" rx="10" fill="var(--v33)"/>
+<text x="590.0" y="334.5" text-anchor="middle" font-size="12" font-weight="700" fill="#000">3V3</text>
+<circle cx="635" cy="294" r="5" fill="#ffd27a"/>
+<text x="635" y="284" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">GND</text>
+<polyline points="635,294 635,320" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="612.0" y="320.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="635.0" y="334.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<circle cx="680" cy="294" r="5" fill="#ffd27a"/>
+<text x="680" y="284" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">VM</text>
+<polyline points="680,294 680,320" fill="none" stroke="var(--v12)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="657.0" y="320.0" width="46" height="20" rx="10" fill="var(--v12)"/>
+<text x="680.0" y="334.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">+12 V</text>
+<circle cx="725" cy="294" r="5" fill="#ffd27a"/>
+<text x="725" y="284" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">GND</text>
+<polyline points="725,294 725,320" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="702.0" y="320.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="725.0" y="334.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<rect x="1040" y="40" width="230" height="240" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.8"/>
+<text x="1155.0" y="66" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">Motor M2 · hombro</text>
+<text x="1155.0" y="84" text-anchor="middle" font-size="12.5" fill="currentColor" opacity=".8">JGB37-520 · cable de 6 colores</text>
+<circle cx="1040" cy="120" r="5" fill="var(--mot)"/>
+<text x="1052" y="125" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">rojo · M+</text>
+<circle cx="1040" cy="148" r="5" fill="var(--mot)"/>
+<text x="1052" y="153" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">blanco · M−</text>
+<circle cx="1040" cy="176" r="5" fill="var(--gnd)"/>
+<text x="1052" y="181" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">negro · GND</text>
+<circle cx="1040" cy="204" r="5" fill="var(--v33)"/>
+<text x="1052" y="209" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">azul · VCC</text>
+<circle cx="1040" cy="232" r="5" fill="var(--enc)"/>
+<text x="1052" y="237" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">amarillo · A</text>
+<circle cx="1040" cy="260" r="5" fill="var(--enc)"/>
+<text x="1052" y="265" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">verde · B</text>
+<polyline points="760,120 800,120 800,120 1040,120" fill="none" stroke="var(--box)" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="760,120 800,120 800,120 1040,120" fill="none" stroke="var(--mot)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="760" cy="120" r="5" fill="#ffd27a"/>
+<text x="750" y="125" text-anchor="end" font-size="14" font-weight="600" fill="#fff">BO1</text>
+<polyline points="760,156 800,156 800,148 1040,148" fill="none" stroke="var(--box)" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="760,156 800,156 800,148 1040,148" fill="none" stroke="var(--mot)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="760" cy="156" r="5" fill="#ffd27a"/>
+<text x="750" y="161" text-anchor="end" font-size="14" font-weight="600" fill="#fff">BO2</text>
+<polyline points="1040,176 1010,176" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="964" y="166.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="987.0" y="180.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<polyline points="1040,204 1010,204" fill="none" stroke="var(--v33)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="964" y="194.0" width="46" height="20" rx="10" fill="var(--v33)"/>
+<text x="987.0" y="208.5" text-anchor="middle" font-size="12" font-weight="700" fill="#000">3V3</text>
+<polyline points="1040,232 920,232 920,374 320,374" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1040,232 920,232 920,374 320,374" fill="none" stroke="var(--enc)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="374" r="5" fill="#d9b44a"/>
+<text x="310" y="379" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D36 (VP)</text>
+<text x="415" y="368" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--enc)" class="lb">encoder A M2</text>
+<polyline points="1040,260 934,260 934,404 320,404" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1040,260 934,260 934,404 320,404" fill="none" stroke="var(--enc)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="404" r="5" fill="#d9b44a"/>
+<text x="310" y="409" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D39 (VN)</text>
+<text x="415" y="398" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--enc)" class="lb">encoder B M2</text>
+<text x="215.0" y="66" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">ESP32</text>
+<text x="215.0" y="84" text-anchor="middle" font-size="12.5" fill="#fff" opacity=".8">fuera de la protoboard</text>
+<circle cx="110" cy="314" r="5" fill="#d9b44a"/>
+<text x="120" y="319" text-anchor="start" font-size="14" font-weight="600" fill="#fff">VIN</text>
+<polyline points="110,314 80,314" fill="none" stroke="var(--v5)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="34" y="304.0" width="46" height="20" rx="10" fill="var(--v5)"/>
+<text x="57.0" y="318.5" text-anchor="middle" font-size="12" font-weight="700" fill="#000">+5 V</text>
+<circle cx="110" cy="349" r="5" fill="#d9b44a"/>
+<text x="120" y="354" text-anchor="start" font-size="14" font-weight="600" fill="#fff">GND</text>
+<polyline points="110,349 80,349" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="34" y="339.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="57.0" y="353.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<circle cx="110" cy="384" r="5" fill="#d9b44a"/>
+<text x="120" y="389" text-anchor="start" font-size="14" font-weight="600" fill="#fff">3V3</text>
+<polyline points="110,384 80,384" fill="none" stroke="var(--v33)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="34" y="374.0" width="46" height="20" rx="10" fill="var(--v33)"/>
+<text x="57.0" y="388.5" text-anchor="middle" font-size="12" font-weight="700" fill="#000">3V3</text>
+<circle cx="110" cy="419" r="5" fill="#d9b44a"/>
+<text x="120" y="424" text-anchor="start" font-size="14" font-weight="600" fill="#fff">GND</text>
+<polyline points="110,419 80,419" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="34" y="409.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="57.0" y="423.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<text x="215.0" y="290" text-anchor="middle" font-size="12" fill="#fff" opacity=".75">alimentación ←</text>
+<circle cx="1040" cy="120" r="5" fill="var(--mot)"/>
+<circle cx="1040" cy="148" r="5" fill="var(--mot)"/>
+<circle cx="1040" cy="176" r="5" fill="var(--gnd)"/>
+<circle cx="1040" cy="204" r="5" fill="var(--v33)"/>
+<circle cx="1040" cy="232" r="5" fill="var(--enc)"/>
+<circle cx="1040" cy="260" r="5" fill="var(--enc)"/>
+</svg></div>
+
+<h2 id="cableado-servos">Cableado de los servos (codo, muñeca y pinza), pin a pin</h2>
+<p class="mut">Cada servo tiene 3 cables: naranja (señal) a su pin de la ESP32, rojo a la fila de +5 V de la UBEC y marrón a GND. Nunca a 3V3 ni al pin 5V de la ESP32. El GND tiene que ser común con la ESP32 o el servo no obedece.</p>
+<div class="sheet scroll"><svg viewBox="0 0 1300 500" role="img" aria-label="Cableado pin a pin de los tres servos: señal naranja a D23 (codo), D18 (muñeca) y D17 (pinza); rojo a 5 V de la UBEC y marrón a GND." font-family="Barlow, sans-serif" fill="currentColor">
+<style>.lb{paint-order:stroke;stroke:var(--box);stroke-width:5px}</style>
+<rect x="110" y="40" width="210" height="430" rx="6" fill="#1b1f24" stroke="#000" stroke-width="1.8"/>
+<rect x="1040" y="70" width="230" height="110" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.8"/>
+<text x="1155.0" y="96" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">S3 · codo · servo</text>
+<circle cx="1040" cy="122" r="5" fill="#d97706"/>
+<text x="1052" y="127" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">naranja · señal</text>
+<circle cx="1040" cy="144" r="5" fill="var(--v5)"/>
+<text x="1052" y="149" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">rojo · 5 V</text>
+<circle cx="1040" cy="166" r="5" fill="var(--gnd)"/>
+<text x="1052" y="171" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">marrón · GND</text>
+<polyline points="320,122 1040,122" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,122 1040,122" fill="none" stroke="#d97706" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="122" r="5" fill="#d9b44a"/>
+<text x="310" y="127" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D23</text>
+<text x="415" y="116" text-anchor="middle" font-size="12.5" font-weight="600" fill="#d97706" class="lb">señal servo S3</text>
+<polyline points="1040,144 1010,144" fill="none" stroke="var(--v5)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="964" y="134.0" width="46" height="20" rx="10" fill="var(--v5)"/>
+<text x="987.0" y="148.5" text-anchor="middle" font-size="12" font-weight="700" fill="#000">+5 V</text>
+<polyline points="1040,166 1010,166" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="964" y="156.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="987.0" y="170.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<rect x="1040" y="200" width="230" height="110" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.8"/>
+<text x="1155.0" y="226" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">S4 · muñeca · MG90S</text>
+<circle cx="1040" cy="252" r="5" fill="#d97706"/>
+<text x="1052" y="257" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">naranja · señal</text>
+<circle cx="1040" cy="274" r="5" fill="var(--v5)"/>
+<text x="1052" y="279" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">rojo · 5 V</text>
+<circle cx="1040" cy="296" r="5" fill="var(--gnd)"/>
+<text x="1052" y="301" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">marrón · GND</text>
+<polyline points="320,252 1040,252" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,252 1040,252" fill="none" stroke="#d97706" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="252" r="5" fill="#d9b44a"/>
+<text x="310" y="257" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D18</text>
+<text x="415" y="246" text-anchor="middle" font-size="12.5" font-weight="600" fill="#d97706" class="lb">señal servo S4</text>
+<polyline points="1040,274 1010,274" fill="none" stroke="var(--v5)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="964" y="264.0" width="46" height="20" rx="10" fill="var(--v5)"/>
+<text x="987.0" y="278.5" text-anchor="middle" font-size="12" font-weight="700" fill="#000">+5 V</text>
+<polyline points="1040,296 1010,296" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="964" y="286.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="987.0" y="300.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<rect x="1040" y="330" width="230" height="110" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.8"/>
+<text x="1155.0" y="356" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">S5 · pinza · MG90S</text>
+<circle cx="1040" cy="382" r="5" fill="#d97706"/>
+<text x="1052" y="387" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">naranja · señal</text>
+<circle cx="1040" cy="404" r="5" fill="var(--v5)"/>
+<text x="1052" y="409" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">rojo · 5 V</text>
+<circle cx="1040" cy="426" r="5" fill="var(--gnd)"/>
+<text x="1052" y="431" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">marrón · GND</text>
+<polyline points="320,382 1040,382" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,382 1040,382" fill="none" stroke="#d97706" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="382" r="5" fill="#d9b44a"/>
+<text x="310" y="387" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D17 (TX2)</text>
+<text x="415" y="376" text-anchor="middle" font-size="12.5" font-weight="600" fill="#d97706" class="lb">señal servo S5</text>
+<polyline points="1040,404 1010,404" fill="none" stroke="var(--v5)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="964" y="394.0" width="46" height="20" rx="10" fill="var(--v5)"/>
+<text x="987.0" y="408.5" text-anchor="middle" font-size="12" font-weight="700" fill="#000">+5 V</text>
+<polyline points="1040,426 1010,426" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="964" y="416.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="987.0" y="430.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<text x="215.0" y="66" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">ESP32</text>
+<text x="215.0" y="84" text-anchor="middle" font-size="12.5" fill="#fff" opacity=".8">fuera de la protoboard</text>
+<circle cx="110" cy="320" r="5" fill="#d9b44a"/>
+<text x="120" y="325" text-anchor="start" font-size="14" font-weight="600" fill="#fff">VIN</text>
+<polyline points="110,320 80,320" fill="none" stroke="var(--v5)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="34" y="310.0" width="46" height="20" rx="10" fill="var(--v5)"/>
+<text x="57.0" y="324.5" text-anchor="middle" font-size="12" font-weight="700" fill="#000">+5 V</text>
+<circle cx="110" cy="355" r="5" fill="#d9b44a"/>
+<text x="120" y="360" text-anchor="start" font-size="14" font-weight="600" fill="#fff">GND</text>
+<polyline points="110,355 80,355" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="34" y="345.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="57.0" y="359.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<circle cx="110" cy="390" r="5" fill="#d9b44a"/>
+<text x="120" y="395" text-anchor="start" font-size="14" font-weight="600" fill="#fff">3V3</text>
+<polyline points="110,390 80,390" fill="none" stroke="var(--v33)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="34" y="380.0" width="46" height="20" rx="10" fill="var(--v33)"/>
+<text x="57.0" y="394.5" text-anchor="middle" font-size="12" font-weight="700" fill="#000">3V3</text>
+<circle cx="110" cy="425" r="5" fill="#d9b44a"/>
+<text x="120" y="430" text-anchor="start" font-size="14" font-weight="600" fill="#fff">GND</text>
+<polyline points="110,425 80,425" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="34" y="415.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="57.0" y="429.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<text x="215.0" y="296" text-anchor="middle" font-size="12" fill="#fff" opacity=".75">alimentación ←</text>
+<circle cx="1040" cy="122" r="5" fill="#d97706"/>
+<circle cx="1040" cy="144" r="5" fill="var(--v5)"/>
+<circle cx="1040" cy="166" r="5" fill="var(--gnd)"/>
+<circle cx="1040" cy="252" r="5" fill="#d97706"/>
+<circle cx="1040" cy="274" r="5" fill="var(--v5)"/>
+<circle cx="1040" cy="296" r="5" fill="var(--gnd)"/>
+<circle cx="1040" cy="382" r="5" fill="#d97706"/>
+<circle cx="1040" cy="404" r="5" fill="var(--v5)"/>
+<circle cx="1040" cy="426" r="5" fill="var(--gnd)"/>
+</svg></div>
+
+<h2 id="cableado-todo">Cableado completo, pin a pin</h2>
+<p class="mut">Todas las conexiones en una hoja: ESP32, el TB6612, los dos motores con encoder y los tres servos. Las etiquetas de color (12 V, 5 V, 3,3 V, GND) indican a qué fila o palanca va cada cable, en vez de dibujar todos los hilos de alimentación.</p>
+<div class="sheet scroll"><svg viewBox="0 0 1300 1052" role="img" aria-label="Cableado completo pin a pin: ESP32, un TB6612 con los motores de base y hombro y sus encoders, y servos de codo, muñeca y pinza en D23, D18 y D17. La alimentación se indica con etiquetas de color." font-family="Barlow, sans-serif" fill="currentColor">
+<style>.lb{paint-order:stroke;stroke:var(--box);stroke-width:5px}</style>
+<rect x="110" y="40" width="210" height="982" rx="6" fill="#1b1f24" stroke="#000" stroke-width="1.8"/>
+<rect x="560" y="40" width="200" height="362" rx="6" fill="#c8202a" stroke="#7a0f14" stroke-width="1.8"/>
+<text x="660.0" y="66" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">TB6612 #1</text>
+<text x="660.0" y="84" text-anchor="middle" font-size="12.5" fill="#fff" opacity=".8">pinchado en la protoboard</text>
+<polyline points="320,120 560,120" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,120 560,120" fill="none" stroke="var(--pwm)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="120" r="5" fill="#d9b44a"/>
+<text x="310" y="125" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D25</text>
+<text x="415" y="113" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--pwm)" class="lb">velocidad M1</text>
+<circle cx="560" cy="120" r="5" fill="#ffd27a"/>
+<text x="570" y="125" text-anchor="start" font-size="14" font-weight="600" fill="#fff">PWMA</text>
+<polyline points="320,156 560,156" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,156 560,156" fill="none" stroke="var(--pwm)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="156" r="5" fill="#d9b44a"/>
+<text x="310" y="161" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D26</text>
+<text x="415" y="149" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--pwm)" class="lb">sentido M1</text>
+<circle cx="560" cy="156" r="5" fill="#ffd27a"/>
+<text x="570" y="161" text-anchor="start" font-size="14" font-weight="600" fill="#fff">AIN1</text>
+<polyline points="320,192 560,192" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,192 560,192" fill="none" stroke="var(--pwm)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="192" r="5" fill="#d9b44a"/>
+<text x="310" y="197" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D27</text>
+<text x="415" y="185" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--pwm)" class="lb">sentido M1</text>
+<circle cx="560" cy="192" r="5" fill="#ffd27a"/>
+<text x="570" y="197" text-anchor="start" font-size="14" font-weight="600" fill="#fff">AIN2</text>
+<polyline points="320,228 560,228" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,228 560,228" fill="none" stroke="#8a8f94" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="228" r="5" fill="#d9b44a"/>
+<text x="310" y="233" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D19</text>
+<text x="415" y="221" text-anchor="middle" font-size="12.5" font-weight="600" fill="#8a8f94" class="lb">activar driver</text>
+<circle cx="560" cy="228" r="5" fill="#ffd27a"/>
+<text x="570" y="233" text-anchor="start" font-size="14" font-weight="600" fill="#fff">STBY</text>
+<polyline points="320,264 560,264" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,264 560,264" fill="none" stroke="#0f9b9b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="264" r="5" fill="#d9b44a"/>
+<text x="310" y="269" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D14</text>
+<text x="415" y="257" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f9b9b" class="lb">velocidad M2</text>
+<circle cx="560" cy="264" r="5" fill="#ffd27a"/>
+<text x="570" y="269" text-anchor="start" font-size="14" font-weight="600" fill="#fff">PWMB</text>
+<polyline points="320,300 560,300" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,300 560,300" fill="none" stroke="#0f9b9b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="300" r="5" fill="#d9b44a"/>
+<text x="310" y="305" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D13</text>
+<text x="415" y="293" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f9b9b" class="lb">sentido M2</text>
+
+<text x="570" y="305" text-anchor="start" font-size="14" font-weight="600" fill="#fff">BIN1</text>
+<polyline points="320,336 560,336" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,336 560,336" fill="none" stroke="#0f9b9b" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="336" r="5" fill="#d9b44a"/>
+<text x="310" y="341" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D4</text>
+<text x="415" y="329" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f9b9b" class="lb">sentido M2</text>
+<circle cx="560" cy="336" r="5" fill="#ffd27a"/>
+<text x="570" y="341" text-anchor="start" font-size="14" font-weight="600" fill="#fff">BIN2</text>
+<circle cx="590" cy="402" r="5" fill="#ffd27a"/>
+<text x="590" y="392" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">VCC</text>
+<polyline points="590,402 590,428" fill="none" stroke="var(--v33)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="567.0" y="428.0" width="46" height="20" rx="10" fill="var(--v33)"/>
+<text x="590.0" y="442.5" text-anchor="middle" font-size="12" font-weight="700" fill="#000">3V3</text>
+<circle cx="635" cy="402" r="5" fill="#ffd27a"/>
+<text x="635" y="392" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">GND</text>
+<polyline points="635,402 635,428" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="612.0" y="428.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="635.0" y="442.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<circle cx="680" cy="402" r="5" fill="#ffd27a"/>
+<text x="680" y="392" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">VM</text>
+<polyline points="680,402 680,428" fill="none" stroke="var(--v12)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="657.0" y="428.0" width="46" height="20" rx="10" fill="var(--v12)"/>
+<text x="680.0" y="442.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">+12 V</text>
+<circle cx="725" cy="402" r="5" fill="#ffd27a"/>
+<text x="725" y="392" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">GND</text>
+<polyline points="725,402 725,428" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="702.0" y="428.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="725.0" y="442.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<rect x="1040" y="40" width="230" height="240" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.8"/>
+<text x="1155.0" y="66" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">Motor M1 · base</text>
+<text x="1155.0" y="84" text-anchor="middle" font-size="12.5" fill="currentColor" opacity=".8">JGB37-520 · cable de 6 colores</text>
+<circle cx="1040" cy="120" r="5" fill="var(--mot)"/>
+<text x="1052" y="125" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">rojo · M+</text>
+<circle cx="1040" cy="148" r="5" fill="var(--mot)"/>
+<text x="1052" y="153" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">blanco · M−</text>
+<circle cx="1040" cy="176" r="5" fill="var(--gnd)"/>
+<text x="1052" y="181" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">negro · GND</text>
+<circle cx="1040" cy="204" r="5" fill="var(--v33)"/>
+<text x="1052" y="209" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">azul · VCC</text>
+<circle cx="1040" cy="232" r="5" fill="var(--enc)"/>
+<text x="1052" y="237" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">amarillo · A</text>
+<circle cx="1040" cy="260" r="5" fill="var(--enc)"/>
+<text x="1052" y="265" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">verde · B</text>
+<polyline points="760,120 800,120 800,120 1040,120" fill="none" stroke="var(--box)" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="760,120 800,120 800,120 1040,120" fill="none" stroke="var(--mot)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="760" cy="120" r="5" fill="#ffd27a"/>
+<text x="750" y="125" text-anchor="end" font-size="14" font-weight="600" fill="#fff">AO1</text>
+<polyline points="760,156 800,156 800,148 1040,148" fill="none" stroke="var(--box)" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="760,156 800,156 800,148 1040,148" fill="none" stroke="var(--mot)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="760" cy="156" r="5" fill="#ffd27a"/>
+<text x="750" y="161" text-anchor="end" font-size="14" font-weight="600" fill="#fff">AO2</text>
+<polyline points="1040,176 1010,176" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="964" y="166.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="987.0" y="180.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<polyline points="1040,204 1010,204" fill="none" stroke="var(--v33)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="964" y="194.0" width="46" height="20" rx="10" fill="var(--v33)"/>
+<text x="987.0" y="208.5" text-anchor="middle" font-size="12" font-weight="700" fill="#000">3V3</text>
+<rect x="1040" y="320" width="230" height="240" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.8"/>
+<text x="1155.0" y="346" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">Motor M2 · hombro</text>
+<text x="1155.0" y="364" text-anchor="middle" font-size="12.5" fill="currentColor" opacity=".8">JGB37-520 · cable de 6 colores</text>
+<circle cx="1040" cy="400" r="5" fill="var(--mot)"/>
+<text x="1052" y="405" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">rojo · M+</text>
+<circle cx="1040" cy="428" r="5" fill="var(--mot)"/>
+<text x="1052" y="433" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">blanco · M−</text>
+<circle cx="1040" cy="456" r="5" fill="var(--gnd)"/>
+<text x="1052" y="461" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">negro · GND</text>
+<circle cx="1040" cy="484" r="5" fill="var(--v33)"/>
+<text x="1052" y="489" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">azul · VCC</text>
+<circle cx="1040" cy="512" r="5" fill="var(--enc)"/>
+<text x="1052" y="517" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">amarillo · A</text>
+<circle cx="1040" cy="540" r="5" fill="var(--enc)"/>
+<text x="1052" y="545" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">verde · B</text>
+<polyline points="760,264 814,264 814,400 1040,400" fill="none" stroke="var(--box)" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="760,264 814,264 814,400 1040,400" fill="none" stroke="var(--mot)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="760" cy="264" r="5" fill="#ffd27a"/>
+<text x="750" y="269" text-anchor="end" font-size="14" font-weight="600" fill="#fff">BO1</text>
+<polyline points="760,300 814,300 814,428 1040,428" fill="none" stroke="var(--box)" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="760,300 814,300 814,428 1040,428" fill="none" stroke="var(--mot)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="760" cy="300" r="5" fill="#ffd27a"/>
+<text x="750" y="305" text-anchor="end" font-size="14" font-weight="600" fill="#fff">BO2</text>
+<polyline points="1040,456 1010,456" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="964" y="446.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="987.0" y="460.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<polyline points="1040,484 1010,484" fill="none" stroke="var(--v33)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="964" y="474.0" width="46" height="20" rx="10" fill="var(--v33)"/>
+<text x="987.0" y="488.5" text-anchor="middle" font-size="12" font-weight="700" fill="#000">3V3</text>
+<polyline points="1040,232 920,232 920,482 320,482" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1040,232 920,232 920,482 320,482" fill="none" stroke="var(--enc)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="482" r="5" fill="#d9b44a"/>
+<text x="310" y="487" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D34</text>
+<text x="415" y="476" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--enc)" class="lb">encoder A M1</text>
+<polyline points="1040,260 934,260 934,512 320,512" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1040,260 934,260 934,512 320,512" fill="none" stroke="var(--enc)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="512" r="5" fill="#d9b44a"/>
+<text x="310" y="517" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D35</text>
+<text x="415" y="506" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--enc)" class="lb">encoder B M1</text>
+<polyline points="1040,512 948,512 948,542 320,542" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1040,512 948,512 948,542 320,542" fill="none" stroke="var(--enc)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="542" r="5" fill="#d9b44a"/>
+<text x="310" y="547" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D36 (VP)</text>
+<text x="415" y="536" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--enc)" class="lb">encoder A M2</text>
+<polyline points="1040,540 962,540 962,572 320,572" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1040,540 962,540 962,572 320,572" fill="none" stroke="var(--enc)" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="572" r="5" fill="#d9b44a"/>
+<text x="310" y="577" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D39 (VN)</text>
+<text x="415" y="566" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--enc)" class="lb">encoder B M2</text>
+<rect x="1040" y="622" width="230" height="110" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.8"/>
+<text x="1155.0" y="648" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">S3 · codo · servo</text>
+<circle cx="1040" cy="674" r="5" fill="#d97706"/>
+<text x="1052" y="679" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">naranja · señal</text>
+<circle cx="1040" cy="696" r="5" fill="var(--v5)"/>
+<text x="1052" y="701" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">rojo · 5 V</text>
+<circle cx="1040" cy="718" r="5" fill="var(--gnd)"/>
+<text x="1052" y="723" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">marrón · GND</text>
+<polyline points="320,674 1040,674" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,674 1040,674" fill="none" stroke="#d97706" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="674" r="5" fill="#d9b44a"/>
+<text x="310" y="679" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D23</text>
+<text x="415" y="668" text-anchor="middle" font-size="12.5" font-weight="600" fill="#d97706" class="lb">señal servo S3</text>
+<polyline points="1040,696 1010,696" fill="none" stroke="var(--v5)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="964" y="686.0" width="46" height="20" rx="10" fill="var(--v5)"/>
+<text x="987.0" y="700.5" text-anchor="middle" font-size="12" font-weight="700" fill="#000">+5 V</text>
+<polyline points="1040,718 1010,718" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="964" y="708.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="987.0" y="722.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<rect x="1040" y="752" width="230" height="110" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.8"/>
+<text x="1155.0" y="778" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">S4 · muñeca · MG90S</text>
+<circle cx="1040" cy="804" r="5" fill="#d97706"/>
+<text x="1052" y="809" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">naranja · señal</text>
+<circle cx="1040" cy="826" r="5" fill="var(--v5)"/>
+<text x="1052" y="831" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">rojo · 5 V</text>
+<circle cx="1040" cy="848" r="5" fill="var(--gnd)"/>
+<text x="1052" y="853" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">marrón · GND</text>
+<polyline points="320,804 1040,804" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,804 1040,804" fill="none" stroke="#d97706" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="804" r="5" fill="#d9b44a"/>
+<text x="310" y="809" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D18</text>
+<text x="415" y="798" text-anchor="middle" font-size="12.5" font-weight="600" fill="#d97706" class="lb">señal servo S4</text>
+<polyline points="1040,826 1010,826" fill="none" stroke="var(--v5)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="964" y="816.0" width="46" height="20" rx="10" fill="var(--v5)"/>
+<text x="987.0" y="830.5" text-anchor="middle" font-size="12" font-weight="700" fill="#000">+5 V</text>
+<polyline points="1040,848 1010,848" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="964" y="838.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="987.0" y="852.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<rect x="1040" y="882" width="230" height="110" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.8"/>
+<text x="1155.0" y="908" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor">S5 · pinza · MG90S</text>
+<circle cx="1040" cy="934" r="5" fill="#d97706"/>
+<text x="1052" y="939" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">naranja · señal</text>
+<circle cx="1040" cy="956" r="5" fill="var(--v5)"/>
+<text x="1052" y="961" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">rojo · 5 V</text>
+<circle cx="1040" cy="978" r="5" fill="var(--gnd)"/>
+<text x="1052" y="983" text-anchor="start" font-size="14" font-weight="600" fill="currentColor">marrón · GND</text>
+<polyline points="320,934 1040,934" fill="none" stroke="var(--box)" stroke-width="8.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="320,934 1040,934" fill="none" stroke="#d97706" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="320" cy="934" r="5" fill="#d9b44a"/>
+<text x="310" y="939" text-anchor="end" font-size="14" font-weight="600" fill="#fff">D17 (TX2)</text>
+<text x="415" y="928" text-anchor="middle" font-size="12.5" font-weight="600" fill="#d97706" class="lb">señal servo S5</text>
+<polyline points="1040,956 1010,956" fill="none" stroke="var(--v5)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="964" y="946.0" width="46" height="20" rx="10" fill="var(--v5)"/>
+<text x="987.0" y="960.5" text-anchor="middle" font-size="12" font-weight="700" fill="#000">+5 V</text>
+<polyline points="1040,978 1010,978" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="964" y="968.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="987.0" y="982.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<text x="215.0" y="66" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">ESP32</text>
+<text x="215.0" y="84" text-anchor="middle" font-size="12.5" fill="#fff" opacity=".8">fuera de la protoboard</text>
+<circle cx="110" cy="872" r="5" fill="#d9b44a"/>
+<text x="120" y="877" text-anchor="start" font-size="14" font-weight="600" fill="#fff">VIN</text>
+<polyline points="110,872 80,872" fill="none" stroke="var(--v5)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="34" y="862.0" width="46" height="20" rx="10" fill="var(--v5)"/>
+<text x="57.0" y="876.5" text-anchor="middle" font-size="12" font-weight="700" fill="#000">+5 V</text>
+<circle cx="110" cy="907" r="5" fill="#d9b44a"/>
+<text x="120" y="912" text-anchor="start" font-size="14" font-weight="600" fill="#fff">GND</text>
+<polyline points="110,907 80,907" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="34" y="897.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="57.0" y="911.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<circle cx="110" cy="942" r="5" fill="#d9b44a"/>
+<text x="120" y="947" text-anchor="start" font-size="14" font-weight="600" fill="#fff">3V3</text>
+<polyline points="110,942 80,942" fill="none" stroke="var(--v33)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="34" y="932.0" width="46" height="20" rx="10" fill="var(--v33)"/>
+<text x="57.0" y="946.5" text-anchor="middle" font-size="12" font-weight="700" fill="#000">3V3</text>
+<circle cx="110" cy="977" r="5" fill="#d9b44a"/>
+<text x="120" y="982" text-anchor="start" font-size="14" font-weight="600" fill="#fff">GND</text>
+<polyline points="110,977 80,977" fill="none" stroke="var(--gnd)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="34" y="967.0" width="46" height="20" rx="10" fill="var(--gnd)"/>
+<text x="57.0" y="981.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">GND</text>
+<text x="215.0" y="848" text-anchor="middle" font-size="12" fill="#fff" opacity=".75">alimentación ←</text>
+<circle cx="1040" cy="120" r="5" fill="var(--mot)"/>
+<circle cx="1040" cy="148" r="5" fill="var(--mot)"/>
+<circle cx="1040" cy="176" r="5" fill="var(--gnd)"/>
+<circle cx="1040" cy="204" r="5" fill="var(--v33)"/>
+<circle cx="1040" cy="232" r="5" fill="var(--enc)"/>
+<circle cx="1040" cy="260" r="5" fill="var(--enc)"/>
+<circle cx="1040" cy="400" r="5" fill="var(--mot)"/>
+<circle cx="1040" cy="428" r="5" fill="var(--mot)"/>
+<circle cx="1040" cy="456" r="5" fill="var(--gnd)"/>
+<circle cx="1040" cy="484" r="5" fill="var(--v33)"/>
+<circle cx="1040" cy="512" r="5" fill="var(--enc)"/>
+<circle cx="1040" cy="540" r="5" fill="var(--enc)"/>
+<circle cx="1040" cy="674" r="5" fill="#d97706"/>
+<circle cx="1040" cy="696" r="5" fill="var(--v5)"/>
+<circle cx="1040" cy="718" r="5" fill="var(--gnd)"/>
+<circle cx="1040" cy="804" r="5" fill="#d97706"/>
+<circle cx="1040" cy="826" r="5" fill="var(--v5)"/>
+<circle cx="1040" cy="848" r="5" fill="var(--gnd)"/>
+<circle cx="1040" cy="934" r="5" fill="#d97706"/>
+<circle cx="1040" cy="956" r="5" fill="var(--v5)"/>
+<circle cx="1040" cy="978" r="5" fill="var(--gnd)"/>
+</svg></div>
+
+<h2>Esquema general</h2>
+<div class="sheet">
+<svg viewBox="0 0 1100 720" role="img" aria-label="Esquema: la batería pasa por el interruptor a dos conectores de palanca (+ y −) que alimentan el TB6612 y el UBEC; el UBEC da 5 V a la ESP32 y a los tres servos; la ESP32 controla el driver, lee los encoders de los dos motores y mueve los servos." font-family="Barlow, sans-serif" font-size="13" fill="currentColor">
+<defs><style>.b{fill:none;stroke:currentColor;stroke-width:1.5}.z{font:600 15px 'Barlow Condensed',sans-serif;letter-spacing:.04em;fill:var(--mut)}.t{font-weight:700;font-size:14px}.s{font-size:12px;fill:var(--mut)}.p{font:500 11.5px 'IBM Plex Mono',monospace}.w{fill:none;stroke-width:3;stroke-linejoin:round}.lb{paint-order:stroke;stroke:var(--box);stroke-width:5px}</style></defs>
+<!-- zonas -->
+<rect x="12" y="12" width="230" height="696" fill="none" stroke="var(--line)" stroke-dasharray="6 5"/><text x="24" y="34" class="z">ZONA 1 · POTENCIA (junto al interruptor)</text>
+<rect x="290" y="12" width="420" height="696" fill="none" stroke="var(--line)" stroke-dasharray="6 5"/><text x="302" y="34" class="z">ZONA 2 · CONTROL</text>
+<rect x="740" y="12" width="348" height="696" fill="none" stroke="var(--line)" stroke-dasharray="6 5"/><text x="752" y="34" class="z">ZONA 3 · ACTUADORES (mazos etiquetados)</text>
+
+<!-- cables 12 V -->
+<polyline class="w" stroke="var(--v12)" points="125,120 125,160"/>
+<polyline class="w" stroke="var(--v12)" points="125,210 125,250"/>
+<polyline class="w" stroke="var(--v12)" points="200,262 262,262 262,95 340,95"/>
+
+<polyline class="w" stroke="var(--v12)" points="200,280 222,280 222,455 200,455"/>
+<!-- GND potencia -->
+<polyline class="w" stroke="var(--gnd)" points="48,120 48,345 50,345"/>
+<polyline class="w" stroke="var(--gnd)" points="200,340 278,340 278,115 340,115"/>
+
+<polyline class="w" stroke="var(--gnd)" points="200,356 234,356 234,475 200,475"/>
+<!-- 5 V -->
+<polyline class="w" stroke="var(--v5)" points="140,510 140,560"/>
+<polyline class="w" stroke="var(--gnd)" points="80,510 80,560"/>
+<polyline class="w" stroke="var(--v5)" points="200,572 340,572"/>
+<polyline class="w" stroke="var(--gnd)" points="200,590 340,590"/>
+<polyline class="w" stroke="var(--v5)" points="140,606 140,684 722,684 722,520 780,520"/>
+<polyline class="w" stroke="var(--v5)" points="722,610 780,610"/>
+<polyline class="w" stroke="var(--gnd)" points="80,606 80,698 732,698 732,538 780,538"/>
+<polyline class="w" stroke="var(--gnd)" points="732,628 780,628"/>
+<!-- 3,3 V -->
+<polyline class="w" stroke="var(--v33)" points="560,480 590,480 590,105 560,105"/>
+
+<!-- señales ESP32 -> drivers -->
+<polyline class="w" stroke="var(--pwm)" points="340,500 312,500 312,150 340,150"/>
+
+<text x="318" y="250" class="p lb" transform="rotate(-90 318 250)" fill="var(--pwm)">PWM · IN1 · IN2 · STBY</text>
+<!-- servos señal -->
+<polyline class="w" stroke="var(--pwm)" points="560,640 700,640 700,555 780,555"/>
+<polyline class="w" stroke="var(--pwm)" points="560,655 712,655 712,645 780,645"/>
+<!-- salidas motor -->
+<polyline class="w" stroke="var(--mot)" points="560,135 780,90"/>
+<polyline class="w" stroke="var(--mot)" points="560,175 780,190"/>
+
+<text x="610" y="112" class="p lb" fill="var(--mot)">AO1/AO2</text><text x="610" y="172" class="p lb" fill="var(--mot)">BO1/BO2</text>
+<!-- encoders -->
+<polyline class="w" stroke="var(--enc)" points="780,118 640,118 640,520 560,520"/>
+<polyline class="w" stroke="var(--enc)" points="780,218 656,218 656,540 560,540"/>
+
+<text x="600" y="514" class="p lb" fill="var(--enc)">enc A/B</text>
+
+<!-- POTENCIA cajas -->
+<rect x="40" y="50" width="170" height="70" rx="4" class="b" fill="var(--box)"/><text x="52" y="74" class="t">Batería LiPo 3S</text><text x="52" y="92" class="s">11,1 V · 1500 mAh · XT60</text><text x="52" y="110" class="s">+ alarma en balanceo</text>
+<rect x="40" y="160" width="170" height="50" rx="4" class="b" fill="var(--box)"/><text x="52" y="182" class="t">Interruptor</text><text x="52" y="200" class="s">corta solo el +</text>
+<rect x="50" y="250" width="150" height="40" rx="4" fill="var(--box)" stroke="var(--v12)" stroke-width="2"/><text x="62" y="275" class="t" fill="var(--v12)">Palanca  + 12 V</text>
+<rect x="50" y="330" width="150" height="40" rx="4" fill="var(--box)" stroke="var(--gnd)" stroke-width="2"/><text x="62" y="355" class="t">Palanca  − GND</text>
+<rect x="40" y="440" width="170" height="70" rx="4" class="b" fill="var(--box)"/><text x="52" y="464" class="t">UBEC Hobbywing</text><text x="52" y="482" class="s">12 V → 5 V · 3 A</text><text x="52" y="500" class="s">jumper en 5 V</text>
+<rect x="50" y="560" width="150" height="46" rx="4" fill="var(--box)" stroke="var(--v5)" stroke-width="2"/><text x="62" y="580" class="t" fill="var(--v5)">Reparto 5 V</text><text x="62" y="597" class="s">tercer conector de palanca</text>
+
+<!-- CONTROL cajas -->
+<rect x="340" y="60" width="220" height="150" rx="4" class="b" fill="var(--box)"/><text x="352" y="84" class="t">TB6612 #1</text>
+<text x="352" y="104" class="p">VM ← 12 V   VCC ← 3V3</text><text x="352" y="122" class="p">GND ← GND</text><text x="352" y="146" class="p">A: PWMA D25 · AIN1 D26 · AIN2 D27</text><text x="352" y="166" class="p">B: PWMB D14 · BIN1 D13 · BIN2 D4</text><text x="352" y="190" class="p">STBY ← D19</text>
+<text x="352" y="300" class="s">Un solo TB6612: no hace falta el segundo.</text>
+<rect x="340" y="440" width="220" height="240" rx="4" class="b" fill="var(--box)"/><text x="352" y="464" class="t">ESP32 DevKit 30 pines</text>
+<text x="352" y="486" class="p">3V3 → VCC drivers, encoders</text><text x="352" y="506" class="p">→ drivers: ver cajas</text><text x="352" y="528" class="p">M1 enc: D34 · D35</text><text x="352" y="548" class="p">M2 enc: D36(VP) · D39(VN)</text><text x="352" y="568" class="p">S3 codo → D23</text><text x="352" y="584" class="p">VIN ← 5 V</text><text x="352" y="600" class="p">GND ← GND común</text><text x="352" y="644" class="p">S4 → D18</text><text x="352" y="660" class="p">S5 → D17</text>
+
+<!-- ACTUADORES -->
+<rect x="780" y="55" width="290" height="80" rx="4" class="b" fill="var(--box)"/><text x="792" y="79" class="t">M1 · BASE</text><text x="792" y="97" class="s">JGB37-520 · 37 rpm · TB6612 #1 canal A</text><text x="792" y="117" class="s">encoder 3,3 V · A→D34  B→D35</text>
+<rect x="780" y="155" width="290" height="80" rx="4" class="b" fill="var(--box)"/><text x="792" y="179" class="t">M2 · HOMBRO</text><text x="792" y="197" class="s">JGB37-520 · 20 rpm · TB6612 #1 canal B</text><text x="792" y="217" class="s">encoder 3,3 V · A→D36  B→D39</text>
+<polyline class="w" stroke="var(--v5)" points="722,520 722,320 780,320"/>
+<polyline class="w" stroke="var(--gnd)" points="732,538 732,338 780,338"/>
+<polyline class="w" stroke="var(--pwm)" points="560,610 690,610 690,356 780,356"/>
+<rect x="780" y="295" width="290" height="80" rx="4" class="b" fill="var(--box)"/><text x="792" y="319" class="t">S3 · CODO · servo</text><text x="792" y="337" class="s">MG90S (codo rediseñado más ligero)</text><text x="792" y="357" class="s">rojo 5 V · marrón GND · naranja D23</text>
+<rect x="780" y="500" width="290" height="70" rx="4" class="b" fill="var(--box)"/><text x="792" y="524" class="t">S4 · MUÑECA · MG90S</text><text x="792" y="544" class="s">rojo 5 V · marrón GND · naranja D18</text>
+<rect x="780" y="590" width="290" height="70" rx="4" class="b" fill="var(--box)"/><text x="792" y="614" class="t">S5 · PINZA · MG90S</text><text x="792" y="634" class="s">rojo 5 V · marrón GND · naranja D17</text>
+</svg>
+<div class="cart"><div><b>Proyecto</b>Brazo robótico 5 GDL</div><div><b>Hoja</b>Conexiones v4 (2 DC + 3 servos)</div><div><b>Fecha</b>7 dic 2026</div><div><b>Estado</b>Pines por confirmar en banco</div></div>
+</div>
+<ul class="leg">
+<li><i style="background:var(--v12)"></i>12 V batería (rojo)</li><li><i style="background:var(--v5)"></i>5 V (naranja)</li><li><i style="background:var(--v33)"></i>3,3 V (amarillo)</li><li><i style="background:var(--gnd)"></i>GND (negro)</li><li><i style="background:var(--pwm)"></i>Señales de mando (azul)</li><li><i style="background:var(--enc)"></i>Encoders (verde)</li><li><i style="background:var(--mot)"></i>Potencia al motor (violeta)</li>
+</ul>
+
+<div class="warn"><b>Regla de oro:</b> todas las masas unidas (batería, drivers, UBEC, ESP32, encoders y servos). Y el + de la batería nunca en el mismo conector que el −.</div>
+
+<h2 id="protoboard">Protoboard: dónde va cada cable</h2>
+<p class="mut">Vista desde arriba, con la protoboard en horizontal como en tu foto. Aquí la columna 1 está a la izquierda; en tu protoboard puede estar a la derecha, pero da igual: lo que importa es el orden. La ESP32 va con el USB hacia el borde para poder enchufar el cable.</p>
+<div class="sheet"><svg id="bb" viewBox="0 0 1200 470" role="img" aria-label="Protoboard: fila superior roja 5 V, azules GND, fila inferior roja 3,3 V; ESP32 en las columnas 3 a 17 a caballo del canal; TB6612 número 1 en las columnas 25 a 32; cables de alimentación y de señal dibujados." font-family="Barlow, sans-serif" fill="currentColor"></svg></div>
+<ul class="leg">
+<li><i style="background:var(--v5)"></i>5 V (fila roja de arriba)</li><li><i style="background:var(--v33)"></i>3,3 V (fila roja de abajo)</li><li><i style="background:var(--gnd)"></i>GND (las dos azules)</li><li><i style="background:var(--v12)"></i>12 V desde la palanca</li><li><i style="background:var(--pwm)"></i>Mando M1</li><li><i style="background:#0f9b9b"></i>Mando M2</li><li><i style="background:#8a8f94"></i>STBY</li><li><i style="background:var(--enc)"></i>Encoder</li><li><i style="background:var(--mot)"></i>Al motor</li>
+</ul>
+<div class="warn"><b>La ESP32 va fuera de la protoboard.</b> Es demasiado ancha: solo deja agujeros libres por un lado. Se deja al lado y se conecta con duponts hembra-macho, del pin de la ESP32 al agujero de la protoboard. El dibujo la muestra encima solo para que se vea el orden de los pines. <b>Comprueba también la serigrafía de tu ESP32.</b> El orden de pines del dibujo es el que se ve en tu foto. Si al pincharla algún nombre no coincide, fíate de lo que pone en la placa y avísame.</div>
+<h3 style="margin:26px 0 8px">Lista de cables, en orden</h3>
+<table class="stack"><thead><tr><th>Paso</th><th>Desde</th><th>Hasta</th><th>Color</th></tr></thead><tbody id="cab"></tbody></table>
+
+<h2>Componentes y dónde va cada uno</h2>
+<table class="stack"><thead><tr><th>Componente</th><th>Para qué sirve</th><th>Zona</th><th>Visto en foto</th></tr></thead><tbody id="comp"></tbody></table>
+
+<h2>Mapa de pines de la ESP32</h2>
+<p class="mut">Se evitan los pines que molestan al arrancar (0, 2, 5, 12, 15). Los encoders van en pines de solo entrada (34, 35, 36, 39).</p>
+<div class="scroll"><table><thead><tr><th>Pin</th><th>Va a</th><th>Función</th><th>Color</th></tr></thead><tbody id="pins"></tbody></table></div>
+
+<h2>Cables de cada motor JGB37-520</h2>
+<p class="mut">Estos colores son los habituales en este motor, pero <b>hay que comprobarlos en la serigrafía de la placa del encoder</b> antes de conectar nada.</p>
+<table class="stack"><thead><tr><th>Cable del motor</th><th>Función</th><th>Conectar a</th></tr></thead><tbody id="mot"></tbody></table>
+
+<h2>Plan de recableado, paso a paso</h2>
+<ol>
+<li>Batería desenchufada. Haz una foto del estado actual por si hay que volver atrás.</li>
+<li>Saca todos los duponts y deja cada placa suelta encima de la mesa.</li>
+<li><b>Zona 1:</b> fija junto al interruptor el XT60, el interruptor, la palanca + (marcada en rojo), la palanca − y el UBEC. Comprueba con el polímetro, en continuidad, que + y − no están unidos.</li>
+<li>Pon el jumper del UBEC en 5 V. Mide su salida antes de conectar la ESP32: tiene que dar unos 5,0 a 5,2 V.</li>
+<li><b>Zona 2:</b> monta la ESP32 en su placa de expansión y el TB6612 en la protoboard. Usa los rieles 3V3 y GND de la placa de expansión para repartir.</li>
+<li>Cablea las señales en azul siguiendo la tabla de pines. Etiqueta cada dupont con cinta: M1, M2, S3, S4 y S5.</li>
+<li><b>Zona 3:</b> agrupa los 6 cables de cada motor en un mazo con brida y una etiqueta en cada extremo.</li>
+<li>Primera prueba con <b>un solo motor</b> (M1) y sin carga: comprueba que gira en los dos sentidos y que el encoder cuenta.</li>
+<li>Añade M2 y los servos de uno en uno (test_2motores y test_servo).</li>
+</ol>
+
+<h2>Supuestos y dudas abiertas</h2>
+<table class="stack"><thead><tr><th>Tema</th><th>Qué suponemos</th><th>Cómo comprobarlo</th></tr></thead><tbody id="sup"></tbody></table>
+<p class="mut" style="margin-top:24px">Fuentes: Excel «Robotic Arm.xlsx» y 4 fotos del 5 dic 2026. Hoja de datos del TB6612FNG: VM hasta 13,5 V, 1,2 A continuos por canal.</p>
+</div>
+<script>{
+const C={v12:'var(--v12)',v5:'var(--v5)',v33:'var(--v33)',gnd:'var(--gnd)',pwm:'var(--pwm)',enc:'var(--enc)',mot:'var(--mot)'};
+const sw=c=>`<span class="sw" style="background:${C[c]}"></span>`;
+const comp=[
+['Batería LiPo 3S 11,1 V 1500 mAh (x2)','Energía de todo. Una en uso y otra de recambio. Cargada da 12,6 V; no bajar de 9,9 V.','1','No'],
+['Alarma LiPo con display','Muestra el voltaje de cada celda y pita si la batería baja. Va en el conector blanco de balanceo.','1','Sí (foto aparte)'],
+['XT60 macho','Entrada de la batería.','1','Sí'],
+['Interruptor basculante rojo','Corta el + de la batería. No es el de 30 A del Excel: falta mirar su amperaje.','1','Sí'],
+['Conectores de palanca grises (x3)','Uno reparte +12 V, otro GND y otro 5 V. Todo lo que entra en uno queda unido.','1','Sí'],
+['UBEC Hobbywing 3 A','Baja de 12 V a 5 V para la ESP32 y los servos. Su anillo verde es una ferrita contra el ruido.','1','Sí'],
+['ESP32 DevKit 30 pines USB-C','El cerebro: PWM, lectura de encoders, PID y servos. Lógica a 3,3 V.','2','Sí'],
+['Placa de expansión ESP32','Zócalo con rieles de 3V3, 5 V y GND para repartir sin empalmes.','2','Parece (bajo la ESP32)'],
+['TB6612FNG (x1)','Mueve los 2 motores DC: canal A base, canal B hombro. El segundo del pack queda de recambio.','2','Sí'],
+['Motor JGB37-520 + encoder (x2)','Base (37 rpm) y hombro (20 rpm). 6 cables cada uno. El tercero queda sin usar.','3','Uno (base)'],
+['Servos MG90S (x3)','Codo (S3), muñeca (S4) y pinza (S5). El codo se rediseñó más pequeño y ligero para que el MG90S lo levante. Micro servo de 4,8 a 6 V. Cable marrón GND, rojo 5 V, naranja señal.','3','Sí (foto aparte)'],
+['Placa en cruz JHEMCU 30 V 0,5 A','Filtro de alimentación para vídeo FPV. No sirve aquí: 0,5 A no da para motores. Se queda fuera.','—','Sí (foto aparte)']];
+document.getElementById('comp').innerHTML=comp.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>Zona ${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+const pins=[
+['VIN','UBEC 5 V','Alimentación','v5'],['GND','GND común','Masa','gnd'],['3V3','VCC del TB6612 y de los 2 encoders','Lógica 3,3 V','v33'],
+['D25','TB6612 #1 PWMA','M1 base · velocidad','pwm'],['D26','TB6612 #1 AIN1','M1 base · sentido','pwm'],['D27','TB6612 #1 AIN2','M1 base · sentido','pwm'],
+['D14','TB6612 #1 PWMB','M2 hombro · velocidad','pwm'],['D13','TB6612 #1 BIN1','M2 hombro · sentido','pwm'],['D4','TB6612 #1 BIN2','M2 hombro · sentido','pwm'],
+['D19','STBY del TB6612','Habilitar drivers (parada general)','pwm'],
+['D34','M1 encoder A','Solo entrada','enc'],['D35','M1 encoder B','Solo entrada','enc'],['D36 (VP)','M2 encoder A','Solo entrada','enc'],['D39 (VN)','M2 encoder B','Solo entrada','enc'],
+['D23','S3 codo · señal','PWM servo 50 Hz','pwm'],['D18','S4 muñeca · señal','PWM servo 50 Hz','pwm'],['D17 (TX2)','S5 pinza · señal','PWM servo 50 Hz','pwm'],
+['Libres','D16, D21, D22, D32, D33 (y D5, D2, D15, D12)','Reserva (cuidado con 2, 5, 12, 15 al arrancar)','gnd']];
+document.getElementById('pins').innerHTML=pins.map(r=>`<tr><td class="pin">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${sw(r[3])}</td></tr>`).join('');
+const mot=[['Rojo','Motor + (M+)','AO1 / BO1 del TB6612'],['Blanco','Motor − (M−)','AO2 / BO2 del TB6612'],['Azul','VCC del encoder','3V3 de la ESP32 (nunca 5 V)'],['Negro','GND del encoder','GND común'],['Amarillo','Encoder canal A','Pin de encoder A de la tabla'],['Verde','Encoder canal B','Pin de encoder B de la tabla']];
+document.getElementById('mot').innerHTML=mot.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+const sup=[
+['Colores del motor','Rojo/blanco motor, azul/negro alimentación encoder, amarillo/verde señales','Leer la serigrafía de la placa trasera del motor'],
+['Encoder a 3,3 V','El sensor Hall funciona a 3,3 V y su salida no supera 3,3 V','Medir la salida A con el polímetro girando el eje a mano'],
+['Pull-ups del encoder','La placa del encoder ya lleva resistencias de pull-up (los pines 34 a 39 no tienen internas)','Si el contador no cambia, añadir 10 kΩ a 3V3'],
+['Interruptor rojo','Aguanta la corriente de los 2 motores (unos 2 a 3 A en pico)','Leer el amperaje en su lateral; si no llega, usar el de 30 A XT60 del Excel'],
+['Corriente del TB6612','1,2 A continuos por canal; un motor bloqueado puede pedir más','Medir con el motor frenado a mano unos segundos; limitar el PWM en el código'],
+['UBEC y servos','Tres MG90S (unos 0,7 A cada uno en bloqueo, ≈2,1 A en total) caben en los 3 A del UBEC, pero con poco margen si se bloquean todos a la vez','Si la ESP32 se reinicia al mover los servos: condensador de 470 a 1000 µF en los 5 V y no forzar los servos contra un tope'],
+['Conectores de palanca','Hay 3: +12 V, GND y 5 V. Si uno tiene pocas vías, el GND va en el de más vías','Contar las palancas de cada uno']];
+document.getElementById('sup').innerHTML=sup.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+}</script>
+<script>{
+const P=18,X=c=>40+(c-1)*P,R={a:100,b:118,c:136,d:154,e:172,f:226,g:244,h:262,i:280,j:298},TP=40,TN=58,BP=340,BN=358;
+const col={v5:'var(--v5)',v33:'var(--v33)',gnd:'var(--gnd)',v12:'var(--v12)',m1:'var(--pwm)',m2:'#0f9b9b',st:'#8a8f94',enc:'var(--enc)',mot:'var(--mot)'};
+let s='<rect x="18" y="20" width="1164" height="358" rx="8" fill="light-dark(#f4f2ec,#262b30)" stroke="var(--line)"/>';
+s+=`<line x1="30" y1="${TP}" x2="1170" y2="${TP}" stroke="var(--v12)" stroke-opacity=".35"/><line x1="30" y1="${TN}" x2="1170" y2="${TN}" stroke="var(--pwm)" stroke-opacity=".35"/><line x1="30" y1="${BP}" x2="1170" y2="${BP}" stroke="var(--v12)" stroke-opacity=".35"/><line x1="30" y1="${BN}" x2="1170" y2="${BN}" stroke="var(--pwm)" stroke-opacity=".35"/>`;
+s+=`<text x="1176" y="${TP+4}" font-size="12" text-anchor="end" font-weight="700" fill="var(--v5)">+5 V</text><text x="1176" y="${TN+4}" font-size="12" text-anchor="end" font-weight="700">GND</text><text x="1176" y="${BP+4}" font-size="12" text-anchor="end" font-weight="700" fill="var(--v33)">+3,3 V</text><text x="1176" y="${BN+4}" font-size="12" text-anchor="end" font-weight="700">GND</text>`;
+let h='';for(let c=1;c<=60;c++){const x=X(c);for(const y of Object.values(R))h+=`<rect x="${x-2.5}" y="${y-2.5}" width="5" height="5" fill="light-dark(#bdb9ae,#4a5157)"/>`;if(c%5==0||c==1)s+=`<text x="${x}" y="88" font-size="11" text-anchor="middle" fill="var(--mut)">${c}</text>`;for(const y of [TP,TN,BP,BN])if(c%6!=0)h+=`<rect x="${x-2.5}" y="${y-2.5}" width="5" height="5" fill="light-dark(#bdb9ae,#4a5157)"/>`}
+s+=h;for(const k in R)s+=`<text x="26" y="${R[k]+4}" font-size="11" text-anchor="middle" fill="var(--mut)">${k}</text>`;
+s+=`<rect x="20" y="194" width="1160" height="10" fill="light-dark(#e2dfd6,#1e2226)"/>`;
+// ESP32
+const eT=['VIN','GND','D13','D12','D14','D27','D26','D25','D33','D32','D35','D34','VN','VP','EN'],eB=['3V3','GND','D15','D2','D4','RX2','TX2','D5','D18','D19','D21','RX0','TX0','D22','D23'];
+s+=`<rect x="${X(3)-11}" y="${R.b-11}" width="${14*P+22}" height="${R.i-R.b+22}" rx="4" fill="#1b1f24" stroke="#000"/><rect x="${X(3)-30}" y="${199-12}" width="22" height="24" rx="3" fill="#9aa3ab"/><text x="${X(10)}" y="${204}" font-size="15" font-weight="700" text-anchor="middle" fill="#fff">ESP32</text>`;
+eT.forEach((n,i)=>{const x=X(3+i);s+=`<rect x="${x-3}" y="${R.b-3}" width="6" height="6" fill="#d9b44a"/><text transform="translate(${x+4} ${R.b+10}) rotate(90)" font-size="11" fill="#fff">${n}</text>`});
+eB.forEach((n,i)=>{const x=X(3+i);s+=`<rect x="${x-3}" y="${R.i-3}" width="6" height="6" fill="#d9b44a"/><text transform="translate(${x+4} ${R.i-10}) rotate(-90)" font-size="11" fill="#fff">${n}</text>`});
+// TB6612
+const tT=['GND','PWMB','BIN2','BIN1','STBY','AIN1','AIN2','PWMA'],tB=['GND','BO1','BO2','AO2','AO1','GND','VCC','VM'];
+s+=`<rect x="${X(25)-11}" y="${R.d-11}" width="${7*P+22}" height="${R.g-R.d+22}" rx="3" fill="#c8202a"/><text x="${X(28)+9}" y="${204}" font-size="13" font-weight="700" text-anchor="middle" fill="#fff">TB6612 #1</text>`;
+tT.forEach((n,i)=>{const x=X(25+i);s+=`<rect x="${x-3}" y="${R.d-3}" width="6" height="6" fill="#d9b44a"/><text transform="translate(${x+4} ${R.d+9}) rotate(90)" font-size="10.5" fill="#fff">${n}</text>`});
+tB.forEach((n,i)=>{const x=X(25+i);s+=`<rect x="${x-3}" y="${R.g-3}" width="6" height="6" fill="#d9b44a"/><text transform="translate(${x+4} ${R.g-9}) rotate(-90)" font-size="10.5" fill="#fff">${n}</text>`});
+
+// cables
+const L=(c,pts)=>`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${col[c]}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+const A=(c,x1,y1,x2,y2,up)=>{const my=up;return `<path d="M${x1} ${y1} C${x1} ${my},${x2} ${my},${x2} ${y2}" fill="none" stroke="${col[c]}" stroke-width="3" stroke-linecap="round" opacity=".9"/>`};
+let w='';
+w+=L('v5',[[X(3),R.a],[X(3),TP]])+L('gnd',[[X(4),R.a],[X(4),TN]])+L('v33',[[X(3),R.j],[X(3),BP]])+L('gnd',[[X(4),R.j],[X(4),BN]]);
+w+=L('v33',[[X(31),R.j],[X(31),BP]])+L('gnd',[[X(30),R.j],[X(30),BN]]);
+w+=L('v12',[[X(32),R.i],[X(32)+14,R.i],[X(32)+14,420]])+L('gnd',[[X(25),R.i],[X(25)-12,R.i],[X(25)-12,420]]);
+w+=L('mot',[[X(29),R.h],[X(29),420]])+L('mot',[[X(28),R.h],[X(28),420]])+L('mot',[[X(26),R.h],[X(26),420]])+L('mot',[[X(27),R.h],[X(27),420]]);
+// señales M1: PWMA32->D25(10) AIN1 30->D26(9) AIN2 31->D27(8)
+w+=A('m1',X(32),R.a,X(10),R.a,8)+A('m1',X(30),R.b,X(9),R.a,22)+A('m1',X(31),R.c,X(8),R.a,14);
+// M2: PWMB26->D14(7) BIN1 28->D13(5) top ; BIN2 27->D4(7 bottom)
+w+=A('m2',X(26),R.a,X(7),R.a,30)+A('m2',X(28),R.b,X(5),R.a,26);
+w+=A('m2',X(27),R.c,X(7),R.j,0)+'';
+w+=A('st',X(29),R.b,X(12),R.j,0);
+// encoders M1 D34(14) D35(13); M2 VP(16)=D36 VN(15)=D39  from top
+for(const c of [13,14,15,16])w+=L('enc',[[X(c),R.a],[X(c),70]]);
+w+=`<text x="${X(34)}" y="80" font-size="11.5" fill="var(--enc)">← verdes: encoders M1 (D35, D34) y M2 (VN, VP)</text>`;
+// servos D18(11) D17=TX2(9)
+w+=L('m1',[[X(11),R.j],[X(11),BN+8],[X(11),420]])+L('m1',[[X(9),R.j],[X(9),420]])+L('m1',[[X(17),R.j],[X(17),420]]);
+s+=w;
+const lab=(x,t,c)=>`<text x="${x}" y="440" font-size="12" text-anchor="middle" fill="${c}" font-weight="600">${t}</text>`;
+s+=lab(X(9),'S5 señal',col.m1)+lab(X(11)+18,'S4',col.m1)+lab(X(17)+10,'S3 codo',col.m1)+lab(X(25)-26,'GND palanca',col.gnd)+lab(X(32)+30,'+12 V palanca',col.v12)+lab(X(27)+9,'M2 · M1',col.mot)+`<text x="${X(27)+9}" y="458" font-size="11" text-anchor="middle" fill="var(--mut)">BO1/BO2 · AO2/AO1</text>`;
+document.getElementById('bb').innerHTML=s;
+const cab=[
+['3','Salida UBEC, cable rojo','Fila roja de arriba (+5 V)','v5'],['3','Salida UBEC, cable negro','Fila azul de arriba (GND)','gnd'],['3','Fila azul de arriba','Fila azul de abajo','gnd'],['3','Fila azul (cualquiera)','Conector de palanca GND','gnd'],
+['4','ESP32 VIN (pin de la ESP32)','Fila roja de arriba (5 V)','v5'],['4','ESP32 GND (pin de la ESP32)','Fila azul de arriba','gnd'],['4','ESP32 3V3 (pin de la ESP32)','Fila roja de abajo (3,3 V)','v33'],['4','ESP32 GND (pin de la ESP32)','Fila azul de abajo','gnd'],
+['4','TB6612 VCC (j31)','Fila roja de abajo (3,3 V)','v33'],['4','TB6612 GND (j30)','Fila azul de abajo','gnd'],['4','TB6612 VM (i32)','Conector de palanca +12 V (cable grueso)','v12'],['4','TB6612 GND (i25)','Conector de palanca GND (cable grueso)','gnd'],
+['5','TB6612 PWMA (a32)','ESP32 D25 (pin de la ESP32)','m1'],['5','TB6612 AIN1 (b30)','ESP32 D26 (pin de la ESP32)','m1'],['5','TB6612 AIN2 (c31)','ESP32 D27 (pin de la ESP32)','m1'],['5','TB6612 STBY (b29)','ESP32 D19 (pin de la ESP32)','st'],
+['5','TB6612 PWMB (a26)','ESP32 D14 (pin de la ESP32)','m2'],['5','TB6612 BIN1 (b28)','ESP32 D13 (pin de la ESP32)','m2'],['5','TB6612 BIN2 (c27)','ESP32 D4 (pin de la ESP32)','m2'],
+['6','M1 rojo (M+)','TB6612 AO1 (h29)','mot'],['6','M1 blanco (M−)','TB6612 AO2 (h28)','mot'],['6','M1 azul (VCC encoder)','Fila roja de abajo (3,3 V)','v33'],['6','M1 negro (GND encoder)','Fila azul de abajo','gnd'],['6','M1 amarillo (A)','ESP32 D34 (pin de la ESP32)','enc'],['6','M1 verde (B)','ESP32 D35 (pin de la ESP32)','enc'],
+['8','M2: igual que M1 pero a BO1 (h26), BO2 (h27), A a VP, B a VN','—','enc'],
+['8','Servo S3 (codo): rojo / marrón / naranja','5 V arriba / GND arriba / D23','m1'],['8','Servo S4: rojo / marrón / naranja','5 V arriba / GND arriba / D18','m1'],['8','Servo S5: rojo / marrón / naranja','5 V arriba / GND arriba / TX2 = D17','m1']];
+document.getElementById('cab').innerHTML=cab.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td><span class="sw" style="background:${col[r[3]]}"></span></td></tr>`).join('');
+}
+</script>
+</body></html>

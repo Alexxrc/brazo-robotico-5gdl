@@ -1,0 +1,73 @@
+{
+ "eslabones": {
+  "base": {
+   "masa_g": 218.9,
+   "cdm_mm": [
+    3.3,
+    -0.8,
+    21.4
+   ]
+  },
+  "torreta": {
+   "masa_g": 329.2,
+   "cdm_mm": [
+    -0.8,
+    4.5,
+    39.8
+   ]
+  },
+  "brazo": {
+   "masa_g": 449.6,
+   "cdm_mm": [
+    2.7,
+    -3.3,
+    99.0
+   ]
+  },
+  "antebrazo": {
+   "masa_g": 71.3,
+   "cdm_mm": [
+    5.0,
+    -0.8,
+    30.0
+   ]
+  },
+  "pinza": {
+   "masa_g": 35.7,
+   "cdm_mm": [
+    -2.5,
+    -2.4,
+    35.1
+   ]
+  }
+ },
+ "ejes_mm": {
+  "base": [
+   0.0,
+   0.0,
+   77.0
+  ],
+  "hombro": [
+   0.0,
+   0.0,
+   118.7
+  ],
+  "codo": [
+   0.0,
+   0.0,
+   240.7
+  ],
+  "muneca": [
+   0.0,
+   0.0,
+   292.7
+  ]
+ },
+ "supuestos": {
+  "densidad_PETG": 1.27,
+  "relleno_efectivo": 0.45,
+  "motor_g": 180.0,
+  "servo_g": 13.4,
+  "nota_antebrazo": "18-dic: antebrazo final de Onshape (codo con MG90S), 52,02 mm codo-muñeca, plástico 57.9 g + servo muñeca 13,4 g"
+ }
+}

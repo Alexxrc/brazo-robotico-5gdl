@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Binarios del simulador del firmware
+firmware/mando_brazo/sim_brazo
+firmware/mando_brazo/sim_brazo.exe
+ensayos/ensayo_hombro/sim_hombro*
+
+# Resultados que genera el dashboard en cada ejecución (los reales buenos están en ensayos/datos_reales)
+dashboard/ensayos/
+dashboard/sincronizaciones/
+dashboard/config_brazo.json
+ensayos/ensayo_hombro/datos_hombro/
+ensayos/ensayo_hombro/informe/
+
+# Arduino / editores / SO
+build/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+~$*
+node_modules/

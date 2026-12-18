@@ -1,0 +1,14 @@
+{
+  "name": "visualizacion-brazo",
+  "private": true,
+  "description": "Visualización 3D interactiva del brazo robótico de 5 GDL",
+  "license": "MIT",
+  "scripts": {
+    "build": "esbuild app.js --bundle --format=iife --minify --legal-comments=eof --outfile=../visor.js",
+    "modelo": "python build_modelo.py ../modelo.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "0.170.0"
+  }
+}

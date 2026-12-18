@@ -1,0 +1,120 @@
+[
+ {
+  "nombre": "01_brazo_montado",
+  "q": {
+   "b": 25,
+   "h": 35,
+   "c": 55,
+   "m": 0,
+   "pz": 20
+  },
+  "dir": [
+   1,
+   0.42,
+   1.05
+  ],
+  "fov": 24,
+  "margen": 0.82
+ },
+ {
+  "nombre": "02_brazo_montado_oscuro",
+  "q": {
+   "b": 20,
+   "h": 40,
+   "c": 50,
+   "m": 0,
+   "pz": 20
+  },
+  "bg1": "#30363e",
+  "bg2": "#0b0d10",
+  "sombra": 0.6,
+  "luz": 2.8,
+  "dir": [
+   0.55,
+   0.3,
+   1
+  ],
+  "fov": 24,
+  "margen": 0.82
+ },
+ {
+  "nombre": "03_despiece_vertical",
+  "w": 1800,
+  "h": 2400,
+  "despiece": 1,
+  "dir": [
+   0.75,
+   0.32,
+   1
+  ],
+  "fov": 24,
+  "margen": 0.7,
+  "desp": [
+   0,
+   -14,
+   0
+  ]
+ },
+ {
+  "nombre": "04_despiece_lateral",
+  "despiece": 1,
+  "q": {
+   "b": 0,
+   "h": 90,
+   "c": 0,
+   "m": 0,
+   "pz": 30
+  },
+  "dir": [
+   0.2,
+   0.45,
+   1
+  ],
+  "fov": 24,
+  "margen": 0.62
+ },
+ {
+  "nombre": "05_despiece_blanco",
+  "clay": true,
+  "despiece": 1,
+  "q": {
+   "b": 0,
+   "h": 90,
+   "c": 0,
+   "m": 0,
+   "pz": 30
+  },
+  "bg1": "#eeeeec",
+  "bg2": "#cfd0cc",
+  "sombra": 0.32,
+  "dir": [
+   0.2,
+   0.45,
+   1
+  ],
+  "fov": 24,
+  "margen": 0.62
+ },
+ {
+  "nombre": "06_detalle_pinza",
+  "despiece": 1.1,
+  "q": {
+   "b": 0,
+   "h": 90,
+   "c": 0,
+   "m": 0,
+   "pz": 30
+  },
+  "solo": [
+   "antebrazo",
+   "pinza"
+  ],
+  "dir": [
+   0.5,
+   0.55,
+   1
+  ],
+  "fov": 24,
+  "margen": 0.75
+ }
+]

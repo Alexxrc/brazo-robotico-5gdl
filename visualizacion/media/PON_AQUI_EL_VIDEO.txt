@@ -1,0 +1,1 @@
+Guarda aquí el vídeo del brazo como video.mp4 y aparecerá solo en la sección "Vídeo" de index.html.

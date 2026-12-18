@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<!-- Brazo 5 GDL. Generado desde el export de Onshape. Masas ESTIMADAS (PETG 45% efectivo + motores 180 g). Antebrazo final con codo MG90S (18-dic). -->
+<robot name="brazo5gdl">
+  <link name="base">
+    <inertial><origin xyz="0.00330 -0.00077 0.02141"/><mass value="0.2189"/>
+      <inertia ixx="6.109e-04" ixy="2.078e-05" ixz="-3.315e-06" iyy="6.459e-04" iyz="-4.114e-07" izz="1.102e-03"/></inertial>
+    <visual><geometry><mesh filename="meshes/base.stl" scale="0.001 0.001 0.001"/></geometry></visual>
+    <collision><geometry><mesh filename="meshes/base.stl" scale="0.001 0.001 0.001"/></geometry></collision>
+  </link>
+  <link name="torreta">
+    <inertial><origin xyz="-0.00080 0.00447 0.03979"/><mass value="0.3292"/>
+      <inertia ixx="2.593e-04" ixy="1.243e-05" ixz="5.287e-07" iyy="1.243e-04" iyz="-2.850e-06" izz="2.424e-04"/></inertial>
+    <visual><geometry><mesh filename="meshes/torreta.stl" scale="0.001 0.001 0.001"/></geometry></visual>
+    <collision><geometry><mesh filename="meshes/torreta.stl" scale="0.001 0.001 0.001"/></geometry></collision>
+  </link>
+  <link name="brazo">
+    <inertial><origin xyz="0.00272 -0.00332 0.09899"/><mass value="0.4496"/>
+      <inertia ixx="1.142e-03" ixy="1.665e-05" ixz="-2.011e-06" iyy="1.018e-03" iyz="3.362e-05" izz="6.609e-04"/></inertial>
+    <visual><geometry><mesh filename="meshes/brazo.stl" scale="0.001 0.001 0.001"/></geometry></visual>
+    <collision><geometry><mesh filename="meshes/brazo.stl" scale="0.001 0.001 0.001"/></geometry></collision>
+  </link>
+  <link name="antebrazo">
+    <inertial><origin xyz="0.00498 -0.00082 0.03002"/><mass value="0.0713"/>
+      <inertia ixx="4.827e-05" ixy="3.985e-08" ixz="8.566e-08" iyy="6.280e-05" iyz="1.345e-06" izz="3.459e-05"/></inertial>
+    <visual><geometry><mesh filename="meshes/antebrazo.stl" scale="0.001 0.001 0.001"/></geometry></visual>
+    <collision><geometry><mesh filename="meshes/antebrazo.stl" scale="0.001 0.001 0.001"/></geometry></collision>
+  </link>
+  <link name="pinza">
+    <inertial><origin xyz="-0.00252 -0.00236 0.03508"/><mass value="0.0357"/>
+      <inertia ixx="1.629e-05" ixy="1.207e-06" ixz="8.593e-07" iyy="1.901e-05" iyz="2.370e-06" izz="1.251e-05"/></inertial>
+    <visual><geometry><mesh filename="meshes/pinza.stl" scale="0.001 0.001 0.001"/></geometry></visual>
+    <collision><geometry><mesh filename="meshes/pinza.stl" scale="0.001 0.001 0.001"/></geometry></collision>
+  </link>
+  <joint name="j1_base" type="revolute"><parent link="base"/><child link="torreta"/>
+    <origin xyz="0.00000 0.00000 0.07700"/><axis xyz="0 0 1"/>
+    <limit lower="-3.142" upper="3.142" effort="2.0" velocity="3"/><dynamics damping="0.05" friction="0.02"/></joint>
+  <joint name="j2_hombro" type="revolute"><parent link="torreta"/><child link="brazo"/>
+    <origin xyz="0.00000 0.00000 0.04174"/><axis xyz="0 1 0"/>
+    <limit lower="-1.750" upper="1.750" effort="3.0" velocity="3"/><dynamics damping="0.05" friction="0.02"/></joint>
+  <joint name="j3_codo" type="revolute"><parent link="brazo"/><child link="antebrazo"/>
+    <origin xyz="0.00000 0.00000 0.12199"/><axis xyz="0 1 0"/>
+    <limit lower="-2.300" upper="2.300" effort="3.0" velocity="3"/><dynamics damping="0.05" friction="0.02"/></joint>
+  <joint name="j4_muneca" type="revolute"><parent link="antebrazo"/><child link="pinza"/>
+    <origin xyz="0.00000 0.00000 0.05202"/><axis xyz="0 0 1"/>
+    <limit lower="-1.570" upper="1.570" effort="0.2" velocity="3"/><dynamics damping="0.05" friction="0.02"/></joint>
+</robot>

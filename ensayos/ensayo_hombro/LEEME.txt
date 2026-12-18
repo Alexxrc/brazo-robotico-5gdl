@@ -1,0 +1,52 @@
+ENSAYOS DEL HOMBRO (para la memoria)
+=====================================
+Que es el CPR: las cuentas que da el encoder cuando el hombro da una vuelta entera (360 grados).
+Con el se pasa de cuentas a grados. No hace falta saberlo: el paso 1 lo calcula solo.
+
+Antes de empezar
+- Base fijada a la mesa. Codo recto (el firmware pone el servo del codo a 0 y lo deja ahi).
+- Mando apagado. Arduino IDE: cierra el Monitor Serie despues de subir el sketch.
+- Una sola vez:   python -m pip install pyserial numpy matplotlib
+
+0) Sube ensayo_hombro.ino (placa "ESP32 Dev Module"; vale la de esp32_bluepad32). Puerto COM5.
+   Mejor enciende con el brazo en CASA (tu posicion de referencia, p. ej. recto hacia arriba).
+
+1) CALIBRAR (solo la primera vez, ~3 min)        python ensayo_hombro.py calibrar
+   Te va guiando: escribes d / a (dd, ddd = mas) + Intro para mover el hombro.
+   - lo llevas a CASA  -> Intro
+   - lo giras hacia el lado que quieras que sea "+" hasta un angulo que puedas medir
+     (lo facil: horizontal = 90, con escuadra o una app de nivel del movil) -> Intro -> escribes el angulo
+   - el script calcula el CPR, comprueba el sentido del motor y te pide los dos topes seguros (limites)
+   - vuelve a casa solo y lo GUARDA en la ESP32 (mando_brazo tambien lo usara a partir de ahora)
+
+2) PID FRENTE A SIN PID (~5-8 min)               python ensayo_hombro.py pid
+   Hace solo: escalones 0->30->0, 0->60->0, 0->90->0 y 10 veces a 45 grados, con
+   PID con rampa (como el mando), PID con escalon y sin PID (contando).
+   Con  --medir  te pide en cada llegada el angulo medido con el movil: asi la memoria tiene
+   tambien la precision REAL (el encoder esta antes de la reductora y no ve la holgura de la brida).
+   Otras opciones: --puntos 20 40 70   --rep 45   --veces 10   --zm 0.5 (zona muerta del PID)
+
+3) DATOS PARA EL GEMELO Y LA RED (~7 min)        python ensayo_hombro.py datos
+   El brazo se mueve solo entre los limites: escalones de PWM, PWM aleatorio, barrido senoidal y
+   5 min de movimientos aleatorios (PID, contando y golpes de PWM). Ctrl+C lo para y frena.
+   Mas datos = mejor red:  --minutos 10
+
+4) GEMELO + RED (sin brazo, ~1 min)              python ensayo_hombro.py gemelo
+   Identifica el modelo del hombro (con gravedad), entrena la red neuronal que corrige al gemelo
+   y compara  real / gemelo sin red / gemelo con red, tambien repitiendo en el gemelo las pruebas del paso 2.
+
+   (2 + 3 + 4 seguidos:  python ensayo_hombro.py todo)
+
+Resultados
+- datos_hombro/<fecha>_pid y <fecha>_datos : CSV de cada prueba (t_s, pwm, cuentas, angulo, objetivo)
+- informe/ : resultados_pid.md y resultados_gemelo.md (tablas para pegar en la memoria) y las graficas:
+  escalones_hombro.png, repetibilidad_hombro.png, gemelo_chirp.png, gemelo_lazo_cerrado.png
+- modelo_hombro.json, red_hombro.json, red_hombro.h (la red en C para la ESP32 si algun dia hace falta)
+- ejemplo_simulacion/ : lo que sale con un hombro SIMULADO (solo para ver el formato; NO son datos reales)
+
+Si algo va mal
+- "la ESP32 no contesta": cierra el Monitor Serie / Arduino IDE; otro puerto con --puerto COM7
+- "ATASCADO o el encoder NO CUENTA": revisa D36/D39 y que el motor tenga 12 V
+- "va AL REVES": repite el paso 1
+- Si en el paso 1 el CPR sale muy distinto de ~22264 (teorico del JGB37 de 20 rpm), repitelo midiendo con cuidado.
+- sim/ es solo para probar el firmware en un PC Linux con un hombro simulado; no hace falta.
